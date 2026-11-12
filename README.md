@@ -7,10 +7,10 @@ The code is generic and driven by a config; column-to-type assignment is filled 
 ## General setup
 | Topic | Decision |
 |---|---|
-| Environment | Local Jupyter notebook in VS Code, kernel `C:\Users\migue\miniconda3\python.exe` (numpy, pandas, scikit-learn, openpyxl, xlrd, msoffcrypto-tool) |
+| Environment | Local Jupyter notebook in VS Code, conda env **`dsc`** (Python 3.12.1) with the exact versions in `requirements.txt` – see [Reproducibility](#reproducibility) |
 | Protected data files | The data files are password-protected Excel files. They are decrypted **in memory only** (msoffcrypto-tool); the password is asked with `getpass` and never stored in the notebook |
 | Loading cache | Protected files: **no disk cache** (would be an unprotected copy on OneDrive); kept in memory for the kernel session. Unprotected files: `<file>.<sheet>.cache.pkl` next to the source, rebuilt when the source changes (`use_cache` in CONFIG) |
-| Project layout | `data/` (Excel files, git-ignored) · `preprocessing/` (`preprocessing.ipynb`, `col_config.py`, `col_config.example.py`) · `README.md` |
+| Project layout | `data/` (Excel files, git-ignored) · `preprocessing/` (`preprocessing.ipynb`, `col_config.py`, `col_config.example.py`) · `requirements.txt` · `README.md` |
 | Column assignment | `preprocessing/col_config.py` (target + column lists), loaded by the CONFIG cell; **git-ignored** because variable names are confidential. Template: `preprocessing/col_config.example.py` |
 | Data files | In `data/` at the project root; the notebook uses `"data_dir": "../data"` (relative to `preprocessing/`). A full path in CONFIG also works. Not tracked by git (see `.gitignore`) |
 | Notebook outputs | **nbstripout** git filter (`.gitattributes`): outputs are removed from every committed notebook, so printed column names / counts never reach git. Course notebooks in `tutorials/` are excluded. Every team member runs once: `python -m pip install nbstripout` then, in the repo, `python -m nbstripout --install --attributes .gitattributes` |
@@ -31,7 +31,7 @@ Left out for now (may be added later):
 |---|---|
 | Ratios | 70% train / 15% validation / 15% test (from the training file) |
 | Stratification | Yes, on the target class |
-| Random seed | 42 |
+| Random seed | 42 (`CONFIG["random_state"]`, exposed as `SEED`) |
 | Scoring file | Only transformed with the pipeline fitted on train, never fitted on |
 
 ## Missing values
@@ -95,6 +95,26 @@ Source: course submission instructions (details in `tutorials/PROJECT_INFO.txt`,
 | "Use of AI" section is mandatory | Keep a log of how AI was used (Claude never saw data or variable descriptions) |
 | Peer review adjusts individual grades | Visible, agreed work split within the group |
 | Deadline 2026-12-10 23:59 CET, unlimited attempts before | Submit a valid early zip as a safety net; final freeze a few days before |
+
+## Reproducibility
+Decided 2026-11-12.
+| Topic | Decision |
+|---|---|
+| Package versions | `requirements.txt` (project root) pins **exact** versions (`==`), including scikit-learn's own dependencies (scipy, joblib, threadpoolctl). Python version 3.12.1 is pinned in the conda command below |
+| Environment | Dedicated conda env `dsc`, separate from `base` and other projects |
+| Version check | First notebook cell compares installed versions (and Python) with `requirements.txt`: missing package → error; different version → **warning** (must be clean for the final run) |
+| Changing a version | Only on purpose: edit `requirements.txt`, reinstall, commit both together, note it in the experiment log |
+| Seed | One value, `SEED = CONFIG["random_state"]` (42). **Rule:** pass `random_state=SEED` explicitly to every split, CV splitter, model, permutation importance and subsample. `random.seed` / `np.random.seed` are set too, only as a safety net |
+| Deterministic order | Never let column / level order depend on a `set` (string hashing changes per run): use `sorted(...)` or `dict.fromkeys(...)` |
+
+Setup, once per computer (Anaconda Prompt, in the project folder):
+```
+conda create -n dsc python=3.12.1
+conda activate dsc
+python -m pip install -r requirements.txt
+python -m nbstripout --install --attributes .gitattributes
+```
+Then in VS Code: *Select Kernel* → *Python Environments* → `dsc`.
 
 ## Experiment log
 Decided 2026-11-12 (analysis in `design_choices/phase0_choices.txt`, kept local). Both files local and git-ignored.

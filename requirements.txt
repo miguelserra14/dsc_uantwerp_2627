@@ -1,0 +1,24 @@
+# Exact package versions for this project (Python 3.12.1).
+# Setup (once):  conda create -n dsc python=3.12.1
+#                conda activate dsc
+#                python -m pip install -r requirements.txt
+# The first notebook cell warns if the installed versions differ from these.
+
+# --- core ---
+numpy==2.4.6
+pandas==3.0.0
+scikit-learn==1.7.1
+
+# --- scikit-learn dependencies (they affect results too) ---
+scipy==1.18.1
+joblib==1.5.3
+threadpoolctl==3.5.0
+
+# --- reading the (password-protected) Excel files ---
+openpyxl==3.1.5
+xlrd==2.0.2
+msoffcrypto-tool==6.1.0
+
+# --- notebook / git tooling ---
+ipykernel==7.2.0
+nbstripout==0.9.1
