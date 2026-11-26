@@ -15,9 +15,10 @@ The code is generic and driven by a config; column-to-type assignment is filled 
 | Data files | In `data/` at the project root; the notebook uses `"data_dir": "../data"` (relative to `preprocessing/`). A full path in CONFIG also works. Not tracked by git (see `.gitignore`) |
 | Notebook outputs | **nbstripout** git filter (`.gitattributes`): outputs are removed from every committed notebook, so printed column names / counts never reach git. Course notebooks in `tutorials/` are excluded. Every team member runs once: `python -m pip install nbstripout` then, in the repo, `python -m nbstripout --install --attributes .gitattributes` |
 | Libraries | Preprocessing logic: pandas / numpy / scikit-learn only (no imbalanced-learn / category_encoders); file reading uses openpyxl, xlrd, msoffcrypto-tool |
-| Target | Multiclass |
-| Models consuming the data | Tree-based / boosting |
-| Output | DataFrames with feature names (X/y train, val, test; X scoring) |
+| Target | Multiclass, ordered: EPC label mapped to rank 0..7 (A+ = 0 … G = 7) before the pipeline; `to_label` maps back for the export |
+| Models consuming the data | Tree-based / boosting (baselines also random forest) |
+| Code location | Decided 2026-11-23: **notebook only** (`preprocessing/preprocessing.ipynb`) – preprocessing, metrics, CV harness and baselines in one notebook |
+| Output | DataFrames with feature names (X dev, test, scoring; y as ranks) |
 
 ## Scope of the first version
 Left out for now (may be added later):
@@ -29,10 +30,37 @@ Left out for now (may be added later):
 ## Splitting
 | Topic | Decision |
 |---|---|
-| Ratios | 70% train / 15% validation / 15% test (from the training file) |
+| Ratios | Decided 2026-11-23 (replaces 70/15/15): **85% dev / 15% test** (from the training file). All model and preprocessing choices by CV on dev; test evaluated **once**, at the end |
 | Stratification | Yes, on the target class |
 | Random seed | 42 (`CONFIG["random_state"]`, exposed as `SEED`) |
 | Scoring file | Only transformed with the pipeline fitted on train, never fitted on |
+
+## Cross-validation and decision rule
+Decided 2026-11-23.
+| Topic | Decision |
+|---|---|
+| CV scheme | **Two tiers**, `RepeatedStratifiedKFold` on dev: `explore` 3×1 (fast iteration), `report` 5×3 (numbers for the report). Fixed seed → the **same folds in every run**, so runs are compared fold by fold (`CONFIG["cv_tiers"]`) |
+| Pipeline | `Pipeline([("pre", Preprocessor), ("model", ...)])`: the preprocessor is refitted in every fold |
+| Metrics | 1-notch accuracy (primary, `PRIMARY = "one_notch_window"`), exact accuracy, MAE on rank |
+| Decision rule | **Both measured in every run** (scorers with `response_method="predict_proba"`, one `predict_proba` per fold): window rule (class k maximising p(k−1)+p(k)+p(k+1)) and argmax. **Window rule for the submission** |
+| Baselines (Phase 0) | `DummyClassifier(strategy="prior")` (floor), `HistGradientBoostingClassifier`, `RandomForestClassifier` (200 trees, `min_samples_leaf=5` to limit memory; tuned later), all with the current preprocessing (`run_baselines` in CONFIG) |
+
+## Column-type checks
+Decided 2026-11-19, implemented 2026-11-23 (notebook section 2, after the profiling cells, before the split).
+| Topic | Decision |
+|---|---|
+| Training column in no `col_config.py` list | **Error**: the run stops until every column is assigned (replaces "ignored with a warning") |
+| `numeric` column that looks like a code | **Error unless listed in `numeric_confirmed`** (new `col_config.py` key: checked by hand, really a number or an ordinal code in the right order). "Looks like a code": 3 to `code_max_levels` (15) whole-number values, whole numbers + a name containing a hint from `code_name_hints`, or a probable missing code |
+| Probable missing codes (−1/−9/−99/−999 as the only negative value; 9/99/999/9999 far above the rest) | **Reported only**; conversion to NaN decided in Phase 2 (sentinel values) |
+| Ordinal values not in the configured order (train or scoring) | **Warning** with row count and examples; they still become −1. Also warned: a level listed twice, a probable missing code inside an order |
+| Numbers stored as text in a `numeric` column | Warning with the share of values that would become missing |
+| Shareable output | Added 2026-11-23: a printed **DETAILS** block (confidential) maps anonymous labels C1, C2, … to the column names; the warning / error messages use only labels and reasons (no names, no values) |
+
+## Shareable error summaries
+Added 2026-11-23 (imports cell). Every error in the notebook shows the normal traceback (local only: it may contain
+column names or values) followed by a **SHAREABLE ERROR SUMMARY** block: quoted text, identifier-like words
+(snake_case, camelCase, CAPS) and decimal numbers removed; library file names without paths. Best effort:
+**read the block before sharing it** with anyone or any AI tool (an unquoted plain-word name would not be caught).
 
 ## Missing values
 | Topic | Decision |
@@ -69,19 +97,23 @@ Left out for now (may be added later):
 ## Implementation details (preprocessing/preprocessing.ipynb)
 | Topic | Detail |
 |---|---|
+| Preprocessor structure | Decided 2026-11-23: **hybrid (approach C)**. Custom pieces (date parts, `Clipper`, `CategoryCleaner`, `HighCardEncoder`, `OrdinalRank`) + sklearn (`SimpleImputer`, `StandardScaler` / `MinMaxScaler`, `OneHotEncoder`) in a `ColumnTransformer`, built inside `Preprocessor` (`BaseEstimator`, `TransformerMixin`) whose settings are plain arguments → each ablation is one `set_params`. Column lists are one argument (`columns`), never logged |
+| Category levels as text | Whole-number floats are written as integers (2.0 → "2"), so a code column has the same levels whether or not a file has missing values (`level_text`) |
+| Output feature names | One-hot `col__level`; high-card `col__ratio_k` / `col__woe_k` (k = rank); missing indicators `missingindicator_col`; date parts `col__year` … `feature_origin_` maps every output feature to its original variable |
+| High-card encoding in CV | In-sample on the training rows of each fold (Phase 0 baseline); out-of-fold in Phase 1 |
 | Order of numeric steps | Clip -> median impute (+ indicator) -> scale |
 | Date parts | Treated as numeric afterwards (imputed / clipped / scaled like other numerics) |
 | "Missing" category | Never grouped into "Other" |
-| Unseen categories (val/test/scoring) | Mapped to "Other"; for high-card encoding they get the class prior (ratio) or 0 (WoE) |
+| Unseen categories (validation folds/test/scoring) | Mapped to "Other"; for high-card encoding they get the class prior (ratio) or 0 (WoE) if "Other" did not occur in train |
 | Supervised ratio smoothing | m-estimate toward the class prior, m = 1 (`ratio_smoothing`) |
 | WoE adjustment | +0.5 on counts to avoid log(0) (`woe_adjustment`) |
-| Columns not listed in CONFIG | Ignored, with a warning listing them |
+| Columns not listed in CONFIG | Error at load time (see [Column-type checks](#column-type-checks)) |
 | Missing indicators | Only for numeric columns that had missing values in train |
 
 ## Leakage rules
-- Every imputer, clipper, scaler and encoder is fitted on the training set only.
+- Every imputer, clipper, scaler and encoder is fitted on the training rows only (in CV: the training folds).
 - WoE / supervised ratio mappings are computed from the training target only.
-- Validation, test and scoring sets are only transformed.
+- Validation folds, test and scoring sets are only transformed.
 
 ## Challenge facts that drive the design
 Source: course submission instructions (details in `tutorials/PROJECT_INFO.txt`, kept local).
@@ -126,7 +158,8 @@ Decided 2026-11-12 (analysis in `design_choices/phase0_choices.txt`, kept local)
 | Settings | All scalar settings (preprocessing + model hyperparameters) in one JSON text column, plus the key columns above. **Column lists are never logged** (confidential) |
 | Reproducibility | Git commit hash + dirty flag (uncommitted changes) on every row |
 | Labelling | Short experiment name only |
-| Metric columns | Follow the metrics decision (still open) |
+| Metric columns | `{metric}_{rule}` for metric ∈ one_notch / exact / mae and rule ∈ window / argmax (`_mean` / `_std` in experiments.csv), plus `cv_tier`, `cv`, `fit_time_mean`. MAE stored as a positive number |
+| Location | `outputs/` at the project root (`CONFIG["experiments_dir"]`, git-ignored) |
 
 ## Report
 Decided 2026-11-12. Skeleton in `report/` (requirements from `tutorials/PROJECT_INFO.txt`, section 4).
@@ -143,16 +176,39 @@ Decided 2026-11-12. Skeleton in `report/` (requirements from `tutorials/PROJECT_
 ## Roadmap
 Status: **planned, decisions still to be asked** (multiple choice) before each phase.
 Items marked *(proposed)* are recommendations, not decisions.
+Updated 2026-11-19 with the course session "Modelling and Evaluation (2)" and the handbook's DSC tips (chapter 4).
+
+**Status 2026-11-23:** Phase 0 implemented in the notebook (column-type checks, rank target, 85/15 split,
+hybrid sklearn-compatible Preprocessor, metrics + both decision rules, two-tier CV harness with the
+experiment log, Dummy / HGB / RF baselines), tested on synthetic data only. Still open in Phase 0: the export
+cell and a first valid submission; out-of-fold probability storage (open decision).
+
+Revised schedule *(proposed 2026-11-23, Phase 0 started late)*:
+| Dates | Work |
+|---|---|
+| 23–25 Nov | Finish Phase 0: run the baselines locally, export cell, **first valid submission** (safety net) |
+| 26–30 Nov | Phase 1 ablations + problem formulation (classification / regression on rank / ordinal Frank & Hall *(proposed)*) + model comparison · team runs the Phase 2 checks in parallel |
+| 1–4 Dec | Phase 3: domain features, grouped permutation importance, tuning |
+| 5–6 Dec | Ensemble → **freeze** |
+| 7–9 Dec | Final ablation table, test once, refit, export, report → submit 9 Dec |
 
 ### Phase 0 – Foundation (week of 12–18 Nov)
 - Preprocessor made sklearn-compatible (`BaseEstimator`, `TransformerMixin`) so it runs inside
   `Pipeline([("pre", ...), ("model", ...)])` and is refitted in every CV fold (no leakage of target encodings).
 - Target mapped to rank 0..7 (A+ = 0 … G = 7) with the inverse mapping for the export.
 - Metric functions: 1-notch accuracy (primary), exact accuracy, MAE on rank.
-- Scorer `make_scorer(one_notch_accuracy)` used in **all** CV and tuning (GridSearchCV's default
-  `accuracy` is exact accuracy, not the official metric).
+- Scorer for 1-notch accuracy used in **all** CV and tuning, built with
+  `make_scorer(..., response_method="predict_proba")` so the decision rule (window or argmax) is applied inside
+  the scorer; multi-metric `scoring` dict with `refit` on 1-notch accuracy. All course examples use
+  `scoring="accuracy"` (exact accuracy + argmax), which is not the official metric: never reuse them unchanged.
 - **Window decision rule** *(proposed)*: predict the class k maximising p(k-1) + p(k) + p(k+1).
   This is the Bayes-optimal rule for 1-notch accuracy given calibrated probabilities; compared with plain argmax.
+  Justification for the report: the official metric is a cost matrix (cost 0 if |true − predicted| ≤ 1, else 1),
+  and minimising the expected cost – the course's cost-matrix decision (German credit, handbook 3.5) – gives
+  exactly this rule. Side effect: it practically never predicts A+ or G (only on ties).
+- Out-of-fold probabilities *(proposed)*: the harness stores the predicted probabilities of every run
+  (local, git-ignored, linked by `run_id`, same fixed folds). Blends / stacking, window rule vs argmax,
+  calibration and the confusion matrix by notch distance can then be evaluated without refitting.
 - Evaluation harness: `RepeatedStratifiedKFold`, results (mean ± std, per fold) appended to a local,
   git-ignored `experiments.csv`; test set used once at the end.
 - Probe model *(proposed)*: `HistGradientBoostingClassifier` (sklearn, native NaN / categoricals).
@@ -167,13 +223,21 @@ Items marked *(proposed)* are recommendations, not decisions.
 - "tree" profile: no scaling / clipping, low-cardinality nominals as native categoricals.
 - Class weights (backlog 8): *(proposed)* **off by default** – 1-notch accuracy is an overall accuracy and rewards
   frequent classes; tested once in the ablation.
-- Classification vs regression on the rank + rounding, compared under the same CV.
+- Classification vs regression on the rank + rounding (cut points tuned for 1-notch accuracy), compared under
+  the same CV; *(proposed 2026-11-23)* also an ordinal decomposition (Frank & Hall: 7 binary models P(rank > k),
+  combined into class probabilities, so the window rule still applies) – sklearn only.
 - Missing-value ablation (course slides Prep 1–2): median + indicator · native NaN in HGB ("keep") ·
   `IterativeImputer` · `KNNImputer` (on a subsample if too slow).
 - Model comparison table under the same harness and metric: the course models (KNN, decision tree,
   logistic regression, random forest, SVM) + HGB. KNN / SVM / logistic use the scaled profile;
   SVM-RBF is O(n²) → subsample or `LinearSVC`.
-- Tuning with the preprocessor inside the Pipeline; `HalvingRandomSearchCV` for large grids.
+- Ablation method (course "for loop" over preprocessing choices, 19 Nov): **one factor at a time** from the
+  baseline, compared fold by fold on the same folds; full factorial only for pairs expected to interact
+  (e.g. imputation × model profile). A full grid of all options would be hundreds of combinations × 15 folds.
+- Tuning with the preprocessor inside the Pipeline: `RandomizedSearchCV` (course, 19 Nov) for large spaces,
+  coarse grid first, then finer (handbook 4.1.3); `HalvingRandomSearchCV` as the faster variant.
+  Check grids copied from the course: `min_samples_split` must be ≥ 2 (the slide grid has 1 → failed fits);
+  the scorer name is `roc_auc`, not `auc` (and neither is our metric).
 - Oversampling (SMOTE / ADASYN) *(proposed)*: not used – argued from the metric (changes class priors,
   invalid synthetic values in encoded columns); if tested, only inside training folds.
 
@@ -194,27 +258,63 @@ Items marked *(proposed)* are recommendations, not decisions.
   group aggregates, count encoding, missing count per row.
 - Grouped permutation importance on held-out folds (backlog 7): per original variable **and per feature group**
   (groups from the business presentation – mapping filled in locally) → answers the business
-  question and drives feature removal.
-- Hyperparameter tuning of the final model(s).
+  question and drives feature removal. Impurity-based `feature_importances_` (course) not used: biased toward
+  continuous, high-cardinality and target-encoded features.
+- Hyperparameter tuning of the final model(s). Prefer size-independent settings (fractions, early stopping),
+  because the final model is refit on more data than it was tuned on (see Phase 4).
 
 ### Phase 4 – Freeze and submit (3–10 Dec)
-- Final ablation table (baseline → + each step), test set evaluated once.
+- Ensemble (course slide 8) *(proposed)*: average of the probabilities of diverse models (e.g. HGB + random forest
+  + logistic, each with its own preprocessing profile), then the decision rule; or stacking with a logistic
+  meta-model on out-of-fold probabilities (it also calibrates them, which the window rule needs). Screened first on
+  the stored out-of-fold probabilities; `StackingClassifier` inside the harness (≈ 6× the cost per base model)
+  only for the finalists. One line in the ablation table.
+- Final ablation table (baseline → + each step), computed **with the final tuned hyperparameters fixed**
+  (the models in earlier ablations are under-tuned, handbook 4.3.1).
+- Model chosen by CV; test set evaluated once. (Handbook 4.3.2 picks the model with the best test score – not
+  followed: the test set would become a validation set and its score optimistic.)
+- Final refit on 100% of the labelled data *(proposed, course slide 11)*: `pipeline.fit` on all labelled rows,
+  scoring file only transformed (no concatenation of training and scoring frames as in handbook 4.3.2).
 - Explainability for the report: grouped permutation importance, partial dependence, confusion matrix by notch distance.
+- Surrogate tree *(proposed)*: shallow decision tree fitted on the final model's predictions, visualised, with its
+  fidelity (agreement with the model) reported – a course technique, readable for non-programmers.
+- SHAP / counterfactual explanations (course: "extra point") *(proposed)*: method chosen after the 26 Nov XAI
+  session. New package → `requirements.txt` change on purpose; 8 classes give 8 attributions per feature →
+  explain the expected rank or selected classes; grouped by original variable with the same
+  output-feature → variable map as the grouped permutation importance.
 - Optional: interpretable linear profile (WoE / ordinal logistic) as comparison or ensemble member.
+- Tabular foundation models (03 Dec session) *(proposed)*: only a version that runs **locally** – cloud clients send
+  the data to an external server, which the NDA forbids (handbook 4.2). Training-size limits mean subsampling, and the
+  session is after the feature freeze → mainly discussion in the report, at most an extra ensemble member.
 - **Course coverage matrix** (appendix): every technique from the course slides → considered / tested
-  (Δ 1-notch accuracy in CV) / used or rejected, with the reason.
+  (Δ 1-notch accuracy in CV) / used or rejected, with the reason. Rows from 19 Nov: RandomizedSearchCV, for loop over
+  preprocessing, ensemble / stacking, tree visualisation, feature importance (impurity vs permutation),
+  SHAP / counterfactuals, retraining on all labelled data; from 03 Dec: tabular foundation models.
 - Pipeline freeze ~6 Dec; predictions xlsx from Run All; zip submitted by 9 Dec (one day buffer).
 
 ### Open decisions (to ask before implementing)
-CV scheme (folds × repeats) · data used for CV (train+val, or keep a separate val split / switch to 85/15) ·
-probe model(s) · default high-card encoding (mean rank / cumulative / one-vs-rest) · window rule vs argmax ·
-classification vs regression.
+Decided 2026-11-23 (see [Cross-validation and decision rule](#cross-validation-and-decision-rule)): CV scheme,
+data used for CV (85/15), baseline models, window rule vs argmax, preprocessor structure, code location.
+
+Still open: default high-card encoding (mean rank / cumulative / one-vs-rest) · classification vs regression vs
+ordinal decomposition (measured in Phase 1).
+
+Added 2026-11-19: store out-of-fold probabilities (yes / no) · final refit on 100% of the labelled data ·
+tuning search (randomized / halving / grid) · ensemble (none / probability average / stacking) ·
+surrogate tree (yes / no) · XAI method after 26 Nov (SHAP / counterfactuals / both / only permutation + PDP) ·
+tabular foundation models (skip / local test / report only).
 
 ### Course calendar to use
-- 17/19 Nov – Modelling + evaluation (2): have Phase 0 ready to apply it directly.
-- 24/26 Nov – Q&A: ask (1) whether variable names may be in code on a private GitHub repo
-  (`col_config.py` is git-ignored for now), (2) whether a CV harness with 1-notch accuracy is accepted as validation.
-- 03 Dec – Additional topic (ML4B): after the feature freeze; mainly for the report.
+Corrected 2026-11-19 from the timeline in the "Modelling and Evaluation (2)" slides.
+- 19 Nov – Modelling + evaluation (2): RandomizedSearchCV, for loop over preprocessing, ensembles, model
+  understanding (added to the phases above).
+- 26 Nov – Explainable AI methods: choose the XAI method afterwards. **Ask the two open questions here (or by email)**:
+  (1) whether variable names may be in code on a private GitHub repo (`col_config.py` is git-ignored for now),
+  (2) whether a CV harness with 1-notch accuracy is accepted as validation.
+- 03 Dec – Tabular foundation models: after the feature freeze; mainly for the report (local-only rule, Phase 4).
+- 08 Dec (Tue 14:00–16:00, room p114) – optional Q&A, last chance for DSC questions. Too late for design
+  questions: freeze ~6 Dec, submission 9 Dec.
+- 10 Dec 23:59 – submission deadline.
 
 ## Backlog mapping
 The 8 original backlog ideas are all scheduled above: 1 → Phase 4 (and the harness in Phase 0),

@@ -9,4 +9,9 @@ COLUMNS = {
     "ordinal": {},    # {"col": ["lowest", "middle", "highest"]}  (order matters)
     "datetime": [],    # date columns -> year, month, weekday, is_weekend
     "drop": [],    # columns to remove explicitly
+    # numeric columns checked by hand: they look like codes (few whole-number values, a code-like
+    # name, 99 / -1) but really are numbers, or ordinal codes already in the right order.
+    # Without this the column-type checks stop the run.
+    "numeric_confirmed": [],
 }
+# Every column of the training file must be in one list above (or be the target).
