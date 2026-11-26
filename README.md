@@ -122,6 +122,7 @@ Source: course submission instructions (details in `tutorials/PROJECT_INFO.txt`,
 | Target = EPC label, 8 **ordered** classes A+ > A > B > C > D > E > F > G | Encode target as rank 0..7; ordinal-aware encodings and decision rule |
 | Official metric = **1-notch accuracy** (correct if within one class) | CV harness optimises it; exact accuracy and rank-MAE reported as secondary |
 | Grade: report 4/5, 1-notch accuracy 1/5 | Every choice measured and justified (experiment log, ablation table, explainable AI) |
+| Updated 2026-11-26: "Please remember to add content about **Explainable AI**" (lab session, Blackboard Tutorial → Week 7) | XAI in Modeling and Evaluation is **required**, not optional: at least one method is implemented and discussed (Phase 4) |
 | Code is inspected to verify it **matches the predictions** | Fixed seeds, Run All reproduces the submitted xlsx; final notebook writes the template |
 | Predictions for all 76,906 scoring rows, labels "A+".."G", template format | Export cell with checks (row count, valid labels, template columns) |
 | "Use of AI" section is mandatory | Keep a log of how AI was used (Claude never saw data or variable descriptions) |
@@ -182,6 +183,10 @@ Updated 2026-11-19 with the course session "Modelling and Evaluation (2)" and th
 hybrid sklearn-compatible Preprocessor, metrics + both decision rules, two-tier CV harness with the
 experiment log, Dummy / HGB / RF baselines), tested on synthetic data only. Still open in Phase 0: the export
 cell and a first valid submission; out-of-fold probability storage (open decision).
+
+**Status 2026-11-26:** export (section 9: template filled, row / label / read-back checks; model, fit set and
+decision rule in CONFIG) and submission zip (section 10) added. To do locally: run the baselines on the real data,
+set `group_tag` (and the template column keys if needed), export, upload the zip as the **safety-net submission**.
 
 Revised schedule *(proposed 2026-11-23, Phase 0 started late)*:
 | Dates | Work |
