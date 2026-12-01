@@ -43,7 +43,7 @@ Decided 2026-11-23.
 | CV scheme | **Two tiers**, `RepeatedStratifiedKFold` on dev: `explore` 3×1 (fast iteration), `report` 5×3 (numbers for the report). Fixed seed → the **same folds in every run**, so runs are compared fold by fold (`CONFIG["cv_tiers"]`) |
 | Pipeline | `Pipeline([("pre", Preprocessor), ("model", ...)])`: the preprocessor is refitted in every fold |
 | Metrics | 1-notch accuracy (primary, `PRIMARY = "one_notch_window"`), exact accuracy, MAE on rank |
-| Decision rule | **Both measured in every run** (scorers with `response_method="predict_proba"`, one `predict_proba` per fold): window rule (class k maximising p(k−1)+p(k)+p(k+1)) and argmax. **Window rule for the submission** |
+| Decision rule | **Both measured in every run** (one scorer `SCORING` returning all metric × rule values, one `predict_proba` per fold; probabilities expanded to all 8 classes by `full_proba`, a class missing from a training fold gets 0 – changed 2026-12-01 after a subsample fold missed a rare class): window rule (class k maximising p(k−1)+p(k)+p(k+1)) and argmax. **Window rule for the submission** |
 | Baselines (Phase 0) | `DummyClassifier(strategy="prior")` (floor), `HistGradientBoostingClassifier`, `RandomForestClassifier` (200 trees, `min_samples_leaf=5` to limit memory; tuned later), all with the current preprocessing (`run_baselines` in CONFIG) |
 
 ## Column-type checks
@@ -101,7 +101,11 @@ column names or values) followed by a **SHAREABLE ERROR SUMMARY** block: quoted 
 | Preprocessor structure | Decided 2026-11-23: **hybrid (approach C)**. Custom pieces (date parts, `Clipper`, `CategoryCleaner`, `HighCardEncoder`, `OrdinalRank`) + sklearn (`SimpleImputer`, `StandardScaler` / `MinMaxScaler`, `OneHotEncoder`) in a `ColumnTransformer`, built inside `Preprocessor` (`BaseEstimator`, `TransformerMixin`) whose settings are plain arguments → each ablation is one `set_params`. Column lists are one argument (`columns`), never logged |
 | Category levels as text | Whole-number floats are written as integers (2.0 → "2"), so a code column has the same levels whether or not a file has missing values (`level_text`) |
 | Output feature names | One-hot `col__level`; high-card `col__ratio_k` / `col__woe_k` (k = rank); missing indicators `missingindicator_col`; date parts `col__year` … `feature_origin_` maps every output feature to its original variable |
-| High-card encoding in CV | In-sample on the training rows of each fold (Phase 0 baseline); out-of-fold in Phase 1 |
+| High-card encoding in CV | `oof_folds` (2026-12-01): 0 = in-sample on the training rows (Phase 0 baseline, default until Phase 1 decides); k ≥ 2 = out-of-fold on the training rows (`StratifiedKFold`, `random_state=SEED`), new rows use the mapping of all training rows. Implemented in `Preprocessor.fit_transform` / `HighCardEncoder.fit_transform` |
+| Mean-rank encoding | `high_card_method="meanrank"` (2026-12-01): one column per variable, smoothed mean rank (m-estimate toward the overall mean rank) |
+| Native NaN | `impute=None` (2026-12-01): numeric NaN kept (no imputation / indicator), only for models that accept NaN (HGB) |
+| Regression on the rank | `RankRegressor` (2026-12-01): regressor on the rank, clipped to 0..7; `predict_proba` = Gaussian over the 8 classes around the predicted rank (`regression_sigma`, default 1 notch), so the same scorers and window / argmax rules apply |
+| Model registry | `MODEL_REGISTRY`: name → (model, preprocessor overrides) for every run in sections 8–9; `CONFIG["export_model"]` picks one for the export |
 | Order of numeric steps | Clip -> median impute (+ indicator) -> scale |
 | Date parts | Treated as numeric afterwards (imputed / clipped / scaled like other numerics) |
 | "Missing" category | Never grouped into "Other" |
@@ -155,7 +159,7 @@ Decided 2026-11-12 (analysis in `design_choices/phase0_choices.txt`, kept local)
 | Topic | Decision |
 |---|---|
 | Files | **Two files** linked by `run_id`: `experiments.csv` (one row per experiment, summary) and `folds.csv` (one row per fold) |
-| `experiments.csv` columns | `run_id`, `timestamp`, `name`, key settings (`model`, `profile`, `high_card_method`, `decision_rule`), `settings_json`, `git_commit`, `git_dirty`, mean and std of each metric |
+| `experiments.csv` columns | `run_id`, `timestamp`, `name`, key settings (`model`, `profile`, `high_card_method`, `decision_rule`), `n_rows`, `settings_json`, `git_commit`, `git_dirty`, mean and std of each metric |
 | `folds.csv` columns | `run_id`, `repeat`, `fold`, one column per metric |
 | Settings | All scalar settings (preprocessing + model hyperparameters) in one JSON text column, plus the key columns above. **Column lists are never logged** (confidential) |
 | Reproducibility | Git commit hash + dirty flag (uncommitted changes) on every row |
@@ -231,11 +235,17 @@ Revised schedule *(proposed 2026-12-01, replaces the one of 2026-11-23; 8 days l
 Cut or reduced (listed in the course coverage matrix with the reason): ordinal Frank & Hall decomposition,
 `IterativeImputer` / `KNNImputer`, full SVM, class-weight ablation, stacking, tabular foundation models (discussion only).
 
+**Status 2026-12-01 (evening):** short Phase 1 implemented (notebook section 9; export / zip are now sections 10–11),
+tested on synthetic data only. Ablations on HGB, one change each vs `p1_base`: tree profile, native NaN, out-of-fold
+target encoding (5 folds), WoE, mean-rank encoding, regression on the rank. Model comparison: logistic regression,
+decision tree (+ HGB / RF from section 8) on the full dev set; KNN, SVM-RBF and HGB on a stratified subsample of
+15,000 dev rows. Fold-by-fold comparison with `compare_runs`.
+
 **Next steps (2026-12-01):**
 1. Commit; merge `phase0-foundation` into `main` (`git checkout main && git merge --ff-only phase0-foundation`).
 2. Locally: set `group_tag`, Run All, choose `export_model` from the baselines' CV, export, save the notebook, build the zip, **upload to Blackboard**.
 3. Team: assign report section owners and the page budget; split the Phase 2 checks, the feature spec sheet and the `actionable` list.
-4. Implement the short Phase 1 (one ablation loop + model comparison table) once step 2 works.
+4. ~~Implement the short Phase 1~~ – done 2026-12-01 (notebook section 9, tested on synthetic data); **run it locally** and pick the winners.
 5. Email the two open questions (see [Course calendar](#course-calendar-to-use)).
 6. Open decision: surrogate tree (yes / no).
 
@@ -245,7 +255,7 @@ Cut or reduced (listed in the course coverage matrix with the reason): ordinal F
 - Target mapped to rank 0..7 (A+ = 0 … G = 7) with the inverse mapping for the export.
 - Metric functions: 1-notch accuracy (primary), exact accuracy, MAE on rank.
 - Scorer for 1-notch accuracy used in **all** CV and tuning, built with
-  `make_scorer(..., response_method="predict_proba")` so the decision rule (window or argmax) is applied inside
+  one callable scorer (originally `make_scorer(..., response_method="predict_proba")`) so the decision rule (window or argmax) is applied inside
   the scorer; multi-metric `scoring` dict with `refit` on 1-notch accuracy. All course examples use
   `scoring="accuracy"` (exact accuracy + argmax), which is not the official metric: never reuse them unchanged.
 - **Window decision rule** *(proposed)*: predict the class k maximising p(k-1) + p(k) + p(k+1).
