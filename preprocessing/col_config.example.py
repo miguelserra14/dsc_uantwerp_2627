@@ -13,5 +13,8 @@ COLUMNS = {
     # name, 99 / -1) but really are numbers, or ordinal codes already in the right order.
     # Without this the column-type checks stop the run.
     "numeric_confirmed": [],
+    # XAI (Phase 3-4): variables a home owner can actually change (e.g. by a renovation).
+    # Counterfactuals (DiCE) may only vary these. Also listed in one of the lists above.
+    "actionable": [],
 }
 # Every column of the training file must be in one list above (or be the target).

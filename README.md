@@ -162,6 +162,22 @@ Decided 2026-11-12 (analysis in `design_choices/phase0_choices.txt`, kept local)
 | Metric columns | `{metric}_{rule}` for metric ∈ one_notch / exact / mae and rule ∈ window / argmax (`_mean` / `_std` in experiments.csv), plus `cv_tier`, `cv`, `fit_time_mean`. MAE stored as a positive number |
 | Location | `outputs/` at the project root (`CONFIG["experiments_dir"]`, git-ignored) |
 
+## Explainable AI
+Decided 2026-11-26, after the course session "Explainable AI (XAI)" (slides in `tutorials/slides/`). XAI content is
+required in Modeling and Evaluation (see [Challenge facts](#challenge-facts-that-drive-the-design)).
+| Topic | Decision |
+|---|---|
+| Methods | **Grouped permutation importance** (already planned) + **SHAP** (global beeswarm, local waterfall) + **PDP / ICE** (`sklearn.inspection`) + **counterfactuals** (DiCE). LIME not used: unstable between runs (slide 20), SHAP covers the local view. Intrinsic comparison: surrogate tree (still open) |
+| Report framing | Course taxonomy global / local × intrinsic / post hoc (slide 7): permutation importance, SHAP summary, PDP = global post hoc; SHAP waterfall, ICE, counterfactuals = local post hoc. Rankings of permutation importance and SHAP compared (slide 13: "always compare and interpret") |
+| When | **Phase 3 and Phase 4.** Phase 3: as an improvement tool (slide 19): spurious correlations / leakage, feature ideas from non-linear PDP shapes and interactions, explaining the errors (rows off by ≥ 2 notches), variables with near-zero importance as drop candidates – each idea tested in CV and logged. Phase 4: final figures on the final model |
+| Output explained | **Expected rank** Σ k·p(k) as the main output (one number on the ordinal scale: "better / worse label"), plus the per-class view for 1–2 classes (as in the slides) |
+| SHAP technique | TreeSHAP on the fitted model in the encoded feature space, values **summed per original variable** with `feature_origin_` (SHAP values are additive). TreeSHAP gives per-class log-odds; the expected rank (a function of probabilities) uses a model-agnostic explainer on a subsample. To check when implementing: TreeSHAP support for multi-class `HistGradientBoostingClassifier` (fallback: permutation explainer on a subsample, or the random forest) |
+| PDP / ICE | Directly on the `Pipeline` with the raw variables (no grouping needed); ICE on a subsample (~150 rows, `random_state=SEED`); expected rank via a small wrapper. Caveat for the report: correlated variables give unrealistic combinations (slide 15) |
+| Counterfactuals | DiCE on the `Pipeline`, a few houses, target **one notch better** than the prediction, `features_to_vary` restricted to **actionable** variables (new `col_config.py` key `actionable`, filled in by the team: e.g. what a renovation can change). Business link: recourse for home owners / Crelan's ESG goals. Caveat: correlations, not causes (slide 18) |
+| Fairness | Slide 4: check whether variables that act as proxies for protected attributes drive predictions; discussed under "concerns" in the Conclusion |
+| Packages | `shap` and `dice-ml` added to `requirements.txt` **on purpose** when implemented (exact versions, compatibility with the pinned numpy / scikit-learn checked, noted in the experiment log) |
+| Confidentiality | XAI outputs (plots, values, variable names) stay local: `report/figures/` git-ignored, never shared with AI tools. The course Colab exercises run only on course data, **never on project data** (cloud service) |
+
 ## Report
 Decided 2026-11-12. Skeleton in `report/` (requirements from `tutorials/PROJECT_INFO.txt`, section 4).
 | Topic | Decision |
@@ -177,7 +193,9 @@ Decided 2026-11-12. Skeleton in `report/` (requirements from `tutorials/PROJECT_
 ## Roadmap
 Status: **planned, decisions still to be asked** (multiple choice) before each phase.
 Items marked *(proposed)* are recommendations, not decisions.
-Updated 2026-11-19 with the course session "Modelling and Evaluation (2)" and the handbook's DSC tips (chapter 4).
+Updated 2026-11-19 with the course session "Modelling and Evaluation (2)" and the handbook's DSC tips (chapter 4);
+2026-11-26 with the XAI session; 2026-12-01 schedule compressed (see the latest status below). The phase sections
+keep their original dates; the revised schedule takes precedence.
 
 **Status 2026-11-23:** Phase 0 implemented in the notebook (column-type checks, rank target, 85/15 split,
 hybrid sklearn-compatible Preprocessor, metrics + both decision rules, two-tier CV harness with the
@@ -188,14 +206,37 @@ cell and a first valid submission; out-of-fold probability storage (open decisio
 decision rule in CONFIG) and submission zip (section 10) added. To do locally: run the baselines on the real data,
 set `group_tag` (and the template column keys if needed), export, upload the zip as the **safety-net submission**.
 
-Revised schedule *(proposed 2026-11-23, Phase 0 started late)*:
-| Dates | Work |
-|---|---|
-| 23–25 Nov | Finish Phase 0: run the baselines locally, export cell, **first valid submission** (safety net) |
-| 26–30 Nov | Phase 1 ablations + problem formulation (classification / regression on rank / ordinal Frank & Hall *(proposed)*) + model comparison · team runs the Phase 2 checks in parallel |
-| 1–4 Dec | Phase 3: domain features, grouped permutation importance, tuning |
-| 5–6 Dec | Ensemble → **freeze** |
-| 7–9 Dec | Final ablation table, test once, refit, export, report → submit 9 Dec |
+**Status 2026-12-01:** XAI methods decided (see [Explainable AI](#explainable-ai)). No code changes since 26 Nov;
+the baselines on the real data and the safety-net submission are still to be done locally. Phase 1 (planned 26–30 Nov)
+not started → schedule compressed below.
+
+Revised schedule *(proposed 2026-12-01, replaces the one of 2026-11-23; 8 days left to the planned 9 Dec submission)*:
+| Dates | Work | Notes |
+|---|---|---|
+| **1–2 Dec** | **Finish Phase 0:** baselines on the real data, export, **upload the safety-net zip**. **Short Phase 1** (list below) | Most urgent: a valid submission |
+| 1–4 Dec (parallel, team) | Phase 2 checks, domain-feature spec sheet, `actionable` list, first drafts of Business and Data Understanding | No code needed |
+| **3–4 Dec** | **Phase 3:** XAI as improvement tool (SHAP / PDP / ICE / error analysis → ideas tested in CV), grouped permutation importance, domain features, tuning of the best model (`RandomizedSearchCV`) | 03 Dec session (tabular foundation models): report only |
+| **5–6 Dec** | Simple ensemble (probability average, only if it helps in CV) → **freeze** | Stacking only if time allows |
+| **7–9 Dec** | Final ablation table (`report` tier 5×3), test once, refit, export, **final XAI figures** (SHAP, PDP / ICE, DiCE), report finished → **submit 9 Dec** | 08 Dec Q&A: last chance for questions |
+| 10 Dec 23:59 | Deadline (one day buffer) | |
+
+**Short Phase 1** *(proposed 2026-12-01)* – kept (largest expected gains, and the model comparison table the report needs):
+1. "tree" profile (no scaling / clipping);
+2. native NaN in HGB vs median + indicator;
+3. out-of-fold target encoding for high-cardinality columns;
+4. model comparison: course models (KNN, decision tree, logistic regression, random forest, SVM on a subsample) + HGB, `explore` tier;
+5. classification vs regression on the rank.
+
+Cut or reduced (listed in the course coverage matrix with the reason): ordinal Frank & Hall decomposition,
+`IterativeImputer` / `KNNImputer`, full SVM, class-weight ablation, stacking, tabular foundation models (discussion only).
+
+**Next steps (2026-12-01):**
+1. Commit; merge `phase0-foundation` into `main` (`git checkout main && git merge --ff-only phase0-foundation`).
+2. Locally: set `group_tag`, Run All, choose `export_model` from the baselines' CV, export, save the notebook, build the zip, **upload to Blackboard**.
+3. Team: assign report section owners and the page budget; split the Phase 2 checks, the feature spec sheet and the `actionable` list.
+4. Implement the short Phase 1 (one ablation loop + model comparison table) once step 2 works.
+5. Email the two open questions (see [Course calendar](#course-calendar-to-use)).
+6. Open decision: surrogate tree (yes / no).
 
 ### Phase 0 – Foundation (week of 12–18 Nov)
 - Preprocessor made sklearn-compatible (`BaseEstimator`, `TransformerMixin`) so it runs inside
@@ -265,6 +306,10 @@ Revised schedule *(proposed 2026-11-23, Phase 0 started late)*:
   (groups from the business presentation – mapping filled in locally) → answers the business
   question and drives feature removal. Impurity-based `feature_importances_` (course) not used: biased toward
   continuous, high-cardinality and target-encoded features.
+- XAI as an improvement tool (decided 2026-11-26, see [Explainable AI](#explainable-ai)): SHAP and PDP / ICE on the
+  current best model → spurious correlations / leakage, feature ideas (non-linear shapes → binning or transforms,
+  interactions → new features), explanations of the rows off by ≥ 2 notches, near-zero variables as drop candidates.
+  Every idea is a CV run in the experiment log (material for the "iterative improvement" part of the report).
 - Hyperparameter tuning of the final model(s). Prefer size-independent settings (fractions, early stopping),
   because the final model is refit on more data than it was tuned on (see Phase 4).
 
@@ -280,13 +325,12 @@ Revised schedule *(proposed 2026-11-23, Phase 0 started late)*:
   followed: the test set would become a validation set and its score optimistic.)
 - Final refit on 100% of the labelled data *(proposed, course slide 11)*: `pipeline.fit` on all labelled rows,
   scoring file only transformed (no concatenation of training and scoring frames as in handbook 4.3.2).
-- Explainability for the report: grouped permutation importance, partial dependence, confusion matrix by notch distance.
+- Explainability for the report (**required**, decided 2026-11-26, see [Explainable AI](#explainable-ai)) on the final
+  model: grouped permutation importance, SHAP beeswarm (expected rank + 1–2 classes) and 1–2 waterfalls, PDP / ICE for
+  the top variables, DiCE counterfactuals (one notch better, actionable variables only), confusion matrix by notch
+  distance; limitations (correlated variables, not causal) stated in the report.
 - Surrogate tree *(proposed)*: shallow decision tree fitted on the final model's predictions, visualised, with its
-  fidelity (agreement with the model) reported – a course technique, readable for non-programmers.
-- SHAP / counterfactual explanations (course: "extra point") *(proposed)*: method chosen after the 26 Nov XAI
-  session. New package → `requirements.txt` change on purpose; 8 classes give 8 attributions per feature →
-  explain the expected rank or selected classes; grouped by original variable with the same
-  output-feature → variable map as the grouped permutation importance.
+  fidelity (agreement with the model) reported – a course technique (intrinsic, global), readable for non-programmers.
 - Optional: interpretable linear profile (WoE / ordinal logistic) as comparison or ensemble member.
 - Tabular foundation models (03 Dec session) *(proposed)*: only a version that runs **locally** – cloud clients send
   the data to an external server, which the NDA forbids (handbook 4.2). Training-size limits mean subsampling, and the
@@ -294,7 +338,9 @@ Revised schedule *(proposed 2026-11-23, Phase 0 started late)*:
 - **Course coverage matrix** (appendix): every technique from the course slides → considered / tested
   (Δ 1-notch accuracy in CV) / used or rejected, with the reason. Rows from 19 Nov: RandomizedSearchCV, for loop over
   preprocessing, ensemble / stacking, tree visualisation, feature importance (impurity vs permutation),
-  SHAP / counterfactuals, retraining on all labelled data; from 03 Dec: tabular foundation models.
+  SHAP / counterfactuals, retraining on all labelled data; from 26 Nov: LIME (rejected: unstable), SHAP beeswarm /
+  waterfall, PDP / ICE, counterfactuals (DiCE), intrinsic models (logistic coefficients, small tree); from 03 Dec:
+  tabular foundation models.
 - Pipeline freeze ~6 Dec; predictions xlsx from Run All; zip submitted by 9 Dec (one day buffer).
 
 ### Open decisions (to ask before implementing)
@@ -306,14 +352,14 @@ ordinal decomposition (measured in Phase 1).
 
 Added 2026-11-19: store out-of-fold probabilities (yes / no) · final refit on 100% of the labelled data ·
 tuning search (randomized / halving / grid) · ensemble (none / probability average / stacking) ·
-surrogate tree (yes / no) · XAI method after 26 Nov (SHAP / counterfactuals / both / only permutation + PDP) ·
-tabular foundation models (skip / local test / report only).
+surrogate tree (yes / no) · tabular foundation models (skip / local test / report only).
+Decided 2026-11-26: XAI methods, timing and explained output (see [Explainable AI](#explainable-ai)).
 
 ### Course calendar to use
 Corrected 2026-11-19 from the timeline in the "Modelling and Evaluation (2)" slides.
 - 19 Nov – Modelling + evaluation (2): RandomizedSearchCV, for loop over preprocessing, ensembles, model
   understanding (added to the phases above).
-- 26 Nov – Explainable AI methods: choose the XAI method afterwards. **Ask the two open questions here (or by email)**:
+- 26 Nov – Explainable AI methods: done, methods chosen (see [Explainable AI](#explainable-ai)). **Still to ask (by email)**:
   (1) whether variable names may be in code on a private GitHub repo (`col_config.py` is git-ignored for now),
   (2) whether a CV harness with 1-notch accuracy is accepted as validation.
 - 03 Dec – Tabular foundation models: after the feature freeze; mainly for the report (local-only rule, Phase 4).
