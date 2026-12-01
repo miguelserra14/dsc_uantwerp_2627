@@ -16,5 +16,12 @@ COLUMNS = {
     # XAI (Phase 3-4): variables a home owner can actually change (e.g. by a renovation).
     # Counterfactuals (DiCE) may only vary these. Also listed in one of the lists above.
     "actionable": [],
+    # Submission (sections 9-10). Column names and group member names are kept out of git: set them
+    # HERE, not in the notebook (its CONFIG keeps the placeholders). They override CONFIG when loaded.
+    "group_tag": "GroupXX_name1_name2_name3",   # zip / xlsx name, e.g. "Group07_Name1_Name2_Name3"
+    "template_path": "[Submission]GroupXX_name1_name2_name3.xlsx",   # template file in data_dir
+    "template_label_col": None,   # template column that receives the labels
+    "template_id_col": None,      # ID column in the template  } set both to align rows by ID,
+    "score_id_col": None,         # ID column in the scoring file } or neither (same row order)
 }
 # Every column of the training file must be in one list above (or be the target).
