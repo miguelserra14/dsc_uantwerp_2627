@@ -10,7 +10,7 @@ The code is generic and driven by a config; column-to-type assignment is filled 
 | Environment | Local Jupyter notebook in VS Code, conda env **`dsc`** (Python 3.12.1) with the exact versions in `requirements.txt` – see [Reproducibility](#reproducibility) |
 | Protected data files | The data files are password-protected Excel files. They are decrypted **in memory only** (msoffcrypto-tool); the password is asked with `getpass` and never stored in the notebook |
 | Loading cache | Protected files: **no disk cache** (would be an unprotected copy on OneDrive); kept in memory for the kernel session. Unprotected files: `<file>.<sheet>.cache.pkl` next to the source, rebuilt when the source changes (`use_cache` in CONFIG) |
-| Project layout | `data/` (Excel files, git-ignored) · `preprocessing/` (`preprocessing.ipynb`, `data_understanding.ipynb` (from 4 Dec), `col_config.py`, `col_config.example.py`) · `report/` · `requirements.txt` · `README.md` |
+| Project layout | `data/` (Excel files, git-ignored) · `preprocessing/` (`preprocessing.ipynb`, `data_understanding.ipynb` (from 4 Dec), `dsc_utils.py`, `dsc_checks.py`, `dsc_model.py` (from 7 Dec), `col_config.py`, `col_config.example.py`) · `report/` · `requirements.txt` · `README.md` |
 | Column assignment | `preprocessing/col_config.py` (target + column lists), loaded by the CONFIG cell; **git-ignored** because variable names are confidential. Template: `preprocessing/col_config.example.py` |
 | Local-only settings | Rule (2026-12-01): every setting that holds a **column name** (submission template / ID columns) or a **personal name** (`group_tag`) goes in `col_config.py`, which overrides CONFIG. The notebook's CONFIG keeps placeholders / `None`: nbstripout removes outputs, not code |
 | Data files | In `data/` at the project root; the notebook uses `"data_dir": "../data"` (relative to `preprocessing/`). A full path in CONFIG also works. Not tracked by git (see `.gitignore`) |
@@ -18,7 +18,7 @@ The code is generic and driven by a config; column-to-type assignment is filled 
 | Libraries | Preprocessing logic: pandas / numpy / scikit-learn only (no imbalanced-learn / category_encoders); file reading uses openpyxl, xlrd, msoffcrypto-tool |
 | Target | Multiclass, ordered: EPC label mapped to rank 0..7 (A+ = 0 … G = 7) before the pipeline; `to_label` maps back for the export |
 | Models consuming the data | Tree-based / boosting (baselines also random forest) |
-| Code location | Decided 2026-11-23: **notebook only** (no `.py` modules) – preprocessing, metrics, CV harness, baselines and export in `preprocessing/preprocessing.ipynb`. Decided 2026-12-03: the Data Understanding tables and figures in a **second notebook** `preprocessing/data_understanding.ipynb` (own loading cell, run by the colleagues); both go in the submission zip |
+| Code location | Decided 2026-11-23: **notebook only** (no `.py` modules) – preprocessing, metrics, CV harness, baselines and export in `preprocessing/preprocessing.ipynb`. Decided 2026-12-03: the Data Understanding tables and figures in a **second notebook** `preprocessing/data_understanding.ipynb` (own loading cell, run by the colleagues); both go in the submission zip. **Decided 2026-12-07 (replaces "notebook only")**: the functions and classes are in three modules next to the notebooks – `dsc_utils.py` (shared by both notebooks: label scale, environment check, shareable error summaries, data reading, figures), `dsc_checks.py` (column-type checks, `col_config.py` setup helpers), `dsc_model.py` (Preprocessor, metrics, decision rules, model wrappers); the notebooks keep the settings, the experiments and the results. Code moved unchanged; the modules go in the zip too. After changing a module: restart the kernel |
 | Output | DataFrames with feature names (X dev, test, scoring; y as ranks) |
 
 ## Scope of the first version
@@ -95,7 +95,7 @@ column names or values) followed by a **SHAREABLE ERROR SUMMARY** block: quoted 
 | Days since reference date | Not used |
 | Raw date column | Dropped after deriving features |
 
-## Implementation details (preprocessing/preprocessing.ipynb)
+## Implementation details (preprocessing/dsc_model.py, used by preprocessing.ipynb)
 | Topic | Detail |
 |---|---|
 | Preprocessor structure | Decided 2026-11-23: **hybrid (approach C)**. Custom pieces (date parts, `Clipper`, `CategoryCleaner`, `HighCardEncoder`, `OrdinalRank`) + sklearn (`SimpleImputer`, `StandardScaler` / `MinMaxScaler`, `OneHotEncoder`) in a `ColumnTransformer`, built inside `Preprocessor` (`BaseEstimator`, `TransformerMixin`) whose settings are plain arguments → each ablation is one `set_params`. Column lists are one argument (`columns`), never logged |
@@ -281,7 +281,9 @@ Who: **C** = Claude, **P** = programmer (local runs), **T** = team, **R** = sect
 23. ☐ Modeling and Evaluation: method part. **R**
 
 *7 Dec*
-24. ☐ (7 Dec, flags set) Run All: export, test set **once**, zip, XAI figures → upload the updated zip. **P**
+24. ✅ (7 Dec) Run All: export, test set **once**, zip, XAI figures. **P**
+24b. ✅ (7 Dec) Readability: functions and classes moved to `dsc_utils.py` / `dsc_checks.py` / `dsc_model.py`, duplicates between the notebooks removed; results unchanged (checked on synthetic data). **C**
+24c. ☐ Run All after 24b (flags as they are) → the export cell must print `same labels as the previous xlsx: True` → upload the new zip (now with the `.py` modules). **P**
 25. ☐ Interpret the results. **T**
 26. ☐ Modeling results and Conclusion. **R**
 
@@ -292,7 +294,7 @@ Who: **C** = Claude, **P** = programmer (local runs), **T** = team, **R** = sect
 30. ☐ Full draft and appendices (coverage matrix, reproducibility). **R**
 
 *9 Dec*
-31. ☐ Restart the kernel, Run All → same xlsx as the one uploaded. **P**
+31. ☐ Restart the kernel, Run All → `same labels as the previous xlsx: True` (the xlsx file itself always differs: Excel stores the time it was written). **P**
 32. ☐ Proofreading, final PDF. **T / R**
 33. ☐ Final zip with the report PDF → **submit**. **P**
 
@@ -344,6 +346,8 @@ tree, KNN, SVM) was **not logged** – to re-run.
 **4 Dec** – Run All with the slow flags off → safety-net xlsx / zip with `hgb_default` (VS Code had saved an older notebook over the 3 Dec edits; sources restored 5 Dec from the commit).
 
 **6 Dec** – Phase 1b in `report` (5×3): all three combinations better than `p1_base`, but every difference within noise (qualitative summary, numbers in the local log). **Decided 2026-12-06: winner `p1c_meanrank`** – tie broken by simplicity / explainability (1 column per high-cardinality variable on the ordinal scale, easier SHAP / PDP). New baseline and `export_model`. For the report: the Phase 1 changes are kept for methodological reasons (no in-sample target leakage, native NaN), not for a measurable gain.
+
+**7 Dec** – Test-set cell (10b) and XAI cells (12) added; Run All on the real data: export with `p1c_meanrank` (fit on dev), test set evaluated once, XAI figures. Then the code was made easier to read, **without changing any result**: functions and classes moved from the notebooks to `dsc_utils.py` / `dsc_checks.py` / `dsc_model.py` (copied unchanged), ≈ 150 lines duplicated between the two notebooks removed (environment check, error summaries, data reading, figures), one helper for the experiment-log row, imports in one cell, setup helpers out of the run; `preprocessing.ipynb` from ≈ 1,500 to ≈ 680 lines of code. Checked on synthetic data against the previous version: identical predictions, test scores, permutation importance, SHAP values, Data Understanding tables and figure files, and identical CV results with every experiment flag on. New checks: the export compares the labels with the previous xlsx and prints a fingerprint; a repeated test evaluation checks that the scores are the same.
 
 ### Phase 0 – Foundation (week of 12–18 Nov)
 **Status 2026-12-03: done**, except the first export on the real data and the safety-net upload (today). Out-of-fold
@@ -480,8 +484,9 @@ discussed in the report.
   waterfall, PDP / ICE, counterfactuals (DiCE), intrinsic models (logistic coefficients, small tree); from 03 Dec:
   tabular foundation models.
 - Pipeline freeze 6 Dec; predictions xlsx from Run All; zip submitted by 9 Dec (one day buffer).
-- Reproducibility check (9 Dec): restart the kernel, Run All with every slow flag off, compare the new xlsx with the
-  uploaded one (a script that prints only "identical: yes / no"); the zip holds both notebooks, `col_config.py`,
+- Reproducibility check (9 Dec): restart the kernel, Run All with every slow flag off, the export cell compares the
+  labels with the previous xlsx (`same labels as the previous xlsx: True`) and prints a fingerprint of them (the file
+  itself differs per run: Excel stores the write time); the zip holds both notebooks, the `dsc_*.py` modules, `col_config.py`,
   `requirements.txt`, README, predictions and report.
 
 ### Open decisions (to ask before implementing)
@@ -490,7 +495,7 @@ data used for CV (85/15), baseline models, window rule vs argmax, preprocessor s
 
 Decided 2026-11-26: XAI methods, timing and explained output (see [Explainable AI](#explainable-ai)).
 Decided 2026-12-02: **classification** (regression on the rank worse in every fold; ordinal decomposition cut).
-Decided 2026-12-07: **no tuning, no domain features** (Phase 1 gains already within noise, no spec sheet, time) – named in the report as limitations / next steps; XAI only for the final figures, on the **test rows** with the submitted model (nothing feeds back); freeze = `p1c_meanrank` with default HGB hyperparameters.
+Decided 2026-12-07: **no tuning, no domain features** (Phase 1 gains already within noise, no spec sheet, time) – named in the report as limitations / next steps; XAI only for the final figures, on the **test rows** with the submitted model (nothing feeds back); freeze = `p1c_meanrank` with default HGB hyperparameters; code in **three `.py` modules** next to the notebooks (replaces "notebook only", see General setup).
 Decided 2026-12-06: high-card encoding **mean rank** (`p1c_meanrank` = native NaN + out-of-fold mean-rank encoding + tree profile) – see the Progress log.
 Decided 2026-12-03 (see [Roadmap](#roadmap)): scope "report first, slim code" → ensemble **none**, out-of-fold
 probabilities **not stored**, tabular foundation models **report only**, surrogate tree and DiCE **only if time is
