@@ -260,28 +260,28 @@ Who: **C** = Claude, **P** = programmer (local runs), **T** = team, **R** = sect
 9. ✅ (7 Dec, tested on synthetic data; `matplotlib` + `shap` pinned in `requirements.txt`, run `pip install -r requirements.txt` once) `data_understanding.ipynb`: loading cell, size / type table, label distribution, missing values (per variable and
    per class), distributions, duplicates, near-constant / duplicated / correlated columns, sentinel codes, adversarial
    validation + PSI (see [Phase 2](#phase-2--data-understanding-checks-1925-nov-run-locally-by-the-team)). **C**
-10. ☐ Test-set cell: fit on dev, test scored once with both rules, logged. **C**
-11. ☐ XAI cells: `shap` in `requirements.txt` (exact version, compatibility checked), grouped permutation importance,
+10. ✅ (7 Dec, section 10b, flag `run_test_eval`) Test-set cell: fit on dev, test scored once with both rules, logged. **C**
+11. ✅ (7 Dec, section 12, flag `run_xai`; explains the submitted model on test rows) XAI cells: `shap` in `requirements.txt` (exact version, compatibility checked), grouped permutation importance,
     SHAP, PDP / ICE, confusion matrix by notch distance, rows off by ≥ 2 notches. **C**
 12. ☐ Run `data_understanding.ipynb`; duplicates verdict; spec sheet with 2–4 domain features. **T**
 13. ☐ Data Understanding draft. **R**
 
 *5 Dec*
-14. ☐ XAI as an improvement tool on the winner. **P**
+14. ✂ Cut 7 Dec: XAI as an improvement tool (XAI = final figures only). **P**
 15. ☐ Duplicates handled per the verdict; sentinel codes → NaN only if a one-line change. **C / P**
-16. ☐ 2–4 domain features + missing count per row, each tested in `explore`. **C / P**
-17. ☐ Drop candidates tested as one run. **P**
-18. ☐ Overnight: short tuning (`RandomizedSearchCV`, `explore`, ≈ 20 candidates). **C / P**
+16. ✂ Cut 7 Dec: 2–4 domain features + missing count per row, each tested in `explore`. **C / P**
+17. ✂ Cut 7 Dec: drop candidates. **P**
+18. ✂ Cut 7 Dec: short tuning (`RandomizedSearchCV`, `explore`, ≈ 20 candidates). **C / P**
 19. ☐ Read the XAI figures: business story, feature ideas. **T**
 20. ☐ Data Preparation draft. **R**
 
 *6 Dec*
-21. ☐ Tuned settings chosen → **freeze** (features + pipeline). **P**
+21. ✅ (7 Dec) **Freeze**: `p1c_meanrank`, default HGB hyperparameters. **P**
 22. ☐ Overnight: final `report` runs for the cumulative ablation table. **P**
 23. ☐ Modeling and Evaluation: method part. **R**
 
 *7 Dec*
-24. ☐ Test set **once**, export (fit on dev), final XAI figures → upload the updated zip. **P**
+24. ☐ (7 Dec, flags set) Run All: export, test set **once**, zip, XAI figures → upload the updated zip. **P**
 25. ☐ Interpret the results. **T**
 26. ☐ Modeling results and Conclusion. **R**
 
@@ -490,6 +490,7 @@ data used for CV (85/15), baseline models, window rule vs argmax, preprocessor s
 
 Decided 2026-11-26: XAI methods, timing and explained output (see [Explainable AI](#explainable-ai)).
 Decided 2026-12-02: **classification** (regression on the rank worse in every fold; ordinal decomposition cut).
+Decided 2026-12-07: **no tuning, no domain features** (Phase 1 gains already within noise, no spec sheet, time) – named in the report as limitations / next steps; XAI only for the final figures, on the **test rows** with the submitted model (nothing feeds back); freeze = `p1c_meanrank` with default HGB hyperparameters.
 Decided 2026-12-06: high-card encoding **mean rank** (`p1c_meanrank` = native NaN + out-of-fold mean-rank encoding + tree profile) – see the Progress log.
 Decided 2026-12-03 (see [Roadmap](#roadmap)): scope "report first, slim code" → ensemble **none**, out-of-fold
 probabilities **not stored**, tabular foundation models **report only**, surrogate tree and DiCE **only if time is
@@ -497,8 +498,6 @@ left**; final fit **dev only**; Data Understanding code in a **separate notebook
 
 Still open:
 - Report section owners and page budget – team, 3 Dec (proposal in [Report](#report)).
-- Domain features (which 2–4) – team spec sheet, 4–5 Dec.
-- Tuning search *(proposed: `RandomizedSearchCV`, `explore` tier, ≈ 20 candidates)* – 5 Dec.
 - Duplicates handling (drop / keep / `GroupKFold`) – after `data_understanding.ipynb`, 4–5 Dec.
 
 ### Course calendar to use
