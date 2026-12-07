@@ -241,23 +241,65 @@ Items marked *(proposed)* are recommendations, not decisions.
 | **Wed 9 Dec** | Clean-kernel Run All → same xlsx as uploaded; zip with the report PDF → **submit** | Proofreading | Final PDF |
 | Thu 10 Dec | Buffer only (deadline 23:59) | | |
 
-**Next steps (2026-12-03):**
-1. ~~Commit and push~~ – done 3 Dec (with items 2 and the README review).
-2. ~~`run_phase1b` CONFIG flag~~ – done 3 Dec (default `False`; the combinations stay registered in `MODEL_REGISTRY`, so
-   `export_model = "p1c_…"` works without the 2–5 h run). The zip cell adds `data_understanding.ipynb` when the file
-   exists (warning otherwise).
-3. **Safety net (today, postponed since 1 Dec):** CONFIG already set (`export_model = "p1c_woe"`, highest in `explore`;
-   any of the three is a valid safety net; `export_fit_on = "dev"`). Locally: `group_tag` in `col_config.py`, Run All
-   (every `run_*` flag `False`) → sections 10–11 → upload, with the current report PDF.
-4. Overnight: `run_phase1b = True`, Phase 1b in `report`, then back to `False`. Winner = best mean delta with most folds better; within noise → the simpler / more
-   explainable encoding. It becomes the new baseline and `export_model`.
-5. Team, today: confirm roles, section owners and page budget (proposal in [Report](#report)); start Business
-   Understanding and Use of AI.
-6. 4 Dec: model comparison re-run (`run_model_comparison = True`); Claude writes `data_understanding.ipynb`
-   (content in [Phase 2](#phase-2--data-understanding-checks-1925-nov-run-locally-by-the-team)), the test-set cell and the
-   XAI cells (`shap` added to `requirements.txt` on purpose, exact version, compatibility checked).
-7. Emails *(proposed: not sent)*: question (1) is settled by our own rule (`col_config.py` git-ignored on GitHub, but in
-   the zip); question (2): the CV harness is justified in the report. Ask at the 8 Dec Q&A only if still needed.
+**Task list (updated 2026-12-04)** – code, local runs, team and report in one list. ✅ done · ⏸ on hold · ☐ to do.
+Who: **C** = Claude, **P** = programmer (local runs), **T** = team, **R** = section owners.
+
+*3 Dec*
+1. ✅ Commit and push (`d76c627`). **C**
+2. ✅ `run_phase1b` CONFIG flag (default `False`; combinations always registered), `export_model = "p1c_woe"`, zip adds
+   `data_understanding.ipynb` when it exists. **C**
+3. ✅ Safety net: Run All with every `run_*` flag `False` (done 4 Dec) → sections 10–11. Upload to Blackboard: to confirm. **P**
+4. ✅ (6 Dec) Phase 1b in `report` (`run_phase1b = True`, 2–5 h, then back to `False`). Winner = best mean delta with most folds
+   better; within noise → the simpler / more explainable encoding → new baseline and `export_model`. **P**
+5. ⏸ Confirm roles, section owners and page budget (proposal in [Report](#report)). **T**
+6. ⏸ Start Business Understanding and Use of AI. **R**
+
+*4 Dec*
+7. ✅ (6 Dec) Phase 1b winner → baseline + `export_model`: **`p1c_meanrank`**. **P**
+8. ☐ (prepared 6 Dec: `run_baselines` + `run_model_comparison` = `True`, Run All) Model comparison re-run, logged (`run_model_comparison = True`, ≈ 30–60 min). **P**
+9. ✅ (7 Dec, tested on synthetic data; `matplotlib` + `shap` pinned in `requirements.txt`, run `pip install -r requirements.txt` once) `data_understanding.ipynb`: loading cell, size / type table, label distribution, missing values (per variable and
+   per class), distributions, duplicates, near-constant / duplicated / correlated columns, sentinel codes, adversarial
+   validation + PSI (see [Phase 2](#phase-2--data-understanding-checks-1925-nov-run-locally-by-the-team)). **C**
+10. ☐ Test-set cell: fit on dev, test scored once with both rules, logged. **C**
+11. ☐ XAI cells: `shap` in `requirements.txt` (exact version, compatibility checked), grouped permutation importance,
+    SHAP, PDP / ICE, confusion matrix by notch distance, rows off by ≥ 2 notches. **C**
+12. ☐ Run `data_understanding.ipynb`; duplicates verdict; spec sheet with 2–4 domain features. **T**
+13. ☐ Data Understanding draft. **R**
+
+*5 Dec*
+14. ☐ XAI as an improvement tool on the winner. **P**
+15. ☐ Duplicates handled per the verdict; sentinel codes → NaN only if a one-line change. **C / P**
+16. ☐ 2–4 domain features + missing count per row, each tested in `explore`. **C / P**
+17. ☐ Drop candidates tested as one run. **P**
+18. ☐ Overnight: short tuning (`RandomizedSearchCV`, `explore`, ≈ 20 candidates). **C / P**
+19. ☐ Read the XAI figures: business story, feature ideas. **T**
+20. ☐ Data Preparation draft. **R**
+
+*6 Dec*
+21. ☐ Tuned settings chosen → **freeze** (features + pipeline). **P**
+22. ☐ Overnight: final `report` runs for the cumulative ablation table. **P**
+23. ☐ Modeling and Evaluation: method part. **R**
+
+*7 Dec*
+24. ☐ Test set **once**, export (fit on dev), final XAI figures → upload the updated zip. **P**
+25. ☐ Interpret the results. **T**
+26. ☐ Modeling results and Conclusion. **R**
+
+*8 Dec*
+27. ☐ Only if time is left: DiCE (`dice-ml`) and surrogate tree. **C / P**
+28. ☐ Q&A 14:00–16:00 (p114). **T**
+29. ☐ Review the whole report (5-page limit, no `\todo` left). **T**
+30. ☐ Full draft and appendices (coverage matrix, reproducibility). **R**
+
+*9 Dec*
+31. ☐ Restart the kernel, Run All → same xlsx as the one uploaded. **P**
+32. ☐ Proofreading, final PDF. **T / R**
+33. ☐ Final zip with the report PDF → **submit**. **P**
+
+*10 Dec* – buffer only (deadline 23:59).
+
+Emails *(proposed: not sent)*: question (1) is settled by our own rule (`col_config.py` git-ignored on GitHub, but in
+the zip); question (2): the CV harness is justified in the report. Ask at the 8 Dec Q&A only if still needed.
 
 ### Progress log
 **23 Nov** – Phase 0 implemented (column-type checks, rank target, 85/15 split, hybrid sklearn-compatible Preprocessor,
@@ -296,8 +338,12 @@ between the encodings are within noise. **Decided 2026-12-02: confirm all three 
 logged `p1_base` only if its row count and logged settings equal the current ones. The model comparison (logistic,
 tree, KNN, SVM) was **not logged** – to re-run.
 
-**3 Dec** – Roadmap reviewed against the requirements (checklist and plan above). Nothing run since 2 Dec: the Phase 1b
+**3 Dec** – Roadmap reviewed against the requirements (checklist, plan and task list above). Nothing run since 2 Dec: the Phase 1b
 `report` run, the safety-net upload and the report owners are still open.
+
+**4 Dec** – Run All with the slow flags off → safety-net xlsx / zip with `hgb_default` (VS Code had saved an older notebook over the 3 Dec edits; sources restored 5 Dec from the commit).
+
+**6 Dec** – Phase 1b in `report` (5×3): all three combinations better than `p1_base`, but every difference within noise (qualitative summary, numbers in the local log). **Decided 2026-12-06: winner `p1c_meanrank`** – tie broken by simplicity / explainability (1 column per high-cardinality variable on the ordinal scale, easier SHAP / PDP). New baseline and `export_model`. For the report: the Phase 1 changes are kept for methodological reasons (no in-sample target leakage, native NaN), not for a measurable gain.
 
 ### Phase 0 – Foundation (week of 12–18 Nov)
 **Status 2026-12-03: done**, except the first export on the real data and the safety-net upload (today). Out-of-fold
@@ -444,12 +490,12 @@ data used for CV (85/15), baseline models, window rule vs argmax, preprocessor s
 
 Decided 2026-11-26: XAI methods, timing and explained output (see [Explainable AI](#explainable-ai)).
 Decided 2026-12-02: **classification** (regression on the rank worse in every fold; ordinal decomposition cut).
+Decided 2026-12-06: high-card encoding **mean rank** (`p1c_meanrank` = native NaN + out-of-fold mean-rank encoding + tree profile) – see the Progress log.
 Decided 2026-12-03 (see [Roadmap](#roadmap)): scope "report first, slim code" → ensemble **none**, out-of-fold
 probabilities **not stored**, tabular foundation models **report only**, surrogate tree and DiCE **only if time is
 left**; final fit **dev only**; Data Understanding code in a **separate notebook**.
 
 Still open:
-- Default high-card encoding (ratio / WoE / mean rank) – Phase 1b `report` run, 4 Dec.
 - Report section owners and page budget – team, 3 Dec (proposal in [Report](#report)).
 - Domain features (which 2–4) – team spec sheet, 4–5 Dec.
 - Tuning search *(proposed: `RandomizedSearchCV`, `explore` tier, ≈ 20 candidates)* – 5 Dec.
@@ -462,7 +508,7 @@ Corrected 2026-11-19 from the timeline in the "Modelling and Evaluation (2)" sli
 - 26 Nov – Explainable AI methods: done, methods chosen (see [Explainable AI](#explainable-ai)). Two questions were
   planned for an email: (1) whether variable names may be in code on a private GitHub repo (`col_config.py` is
   git-ignored for now), (2) whether a CV harness with 1-notch accuracy is accepted as validation. *(Proposed 3 Dec: not
-  sent – see Next steps, item 7.)*
+  sent – see the note under the Task list.)*
 - 03 Dec – Tabular foundation models: report only (decided 3 Dec; local-only rule, Phase 4).
 - 08 Dec (Tue 14:00–16:00, room p114) – optional Q&A, last chance for DSC questions. Too late for design
   questions: freeze ~6 Dec, submission 9 Dec.

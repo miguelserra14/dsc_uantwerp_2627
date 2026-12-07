@@ -22,3 +22,17 @@ msoffcrypto-tool==6.1.0
 # --- notebook / git tooling ---
 ipykernel==7.2.0
 nbstripout==0.9.1
+
+# --- figures and explainable AI (added 2026-12-07, data_understanding.ipynb + XAI cells) ---
+matplotlib==3.11.2
+shap==0.54.1
+# their dependencies (versions installed with them)
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+pillow==13.0.0
+pyparsing==3.3.3
+cloudpickle==3.1.3
+slicer==0.0.8
+tqdm==4.70.1
