@@ -64,9 +64,16 @@ def git(*args):
 
 def check_environment(notebook, requirements="../requirements.txt", python="3.12.1"):
     """Installed versions vs the pinned ones in requirements.txt (missing package -> error, other version ->
-    warning) and the nbstripout git filter for `notebook` (strips outputs on commit; inactive -> error)."""
+    warning) and the nbstripout git filter for `notebook` (strips outputs on commit; inactive -> error).
+    requirements.txt is looked up at `requirements` (repository layout), then next to the notebook (layout of the
+    submission zip). Outside a git repository (e.g. the unzipped submission) the git filter check is skipped."""
     print("Python:", sys.executable, sys.version.split()[0])
-    pinned = dict(re.findall(r"^([A-Za-z0-9_.\-]+)==(\S+)", Path(requirements).read_text(encoding="utf-8"), re.M))
+    req = next((p for p in [Path(requirements), Path("requirements.txt")] if p.is_file()), None)
+    if req is None:
+        raise FileNotFoundError(f"requirements.txt not found (looked in {Path(requirements).resolve().parent} "
+                                f"and {Path.cwd()})")
+    print("  versions pinned in:", req.resolve())
+    pinned = dict(re.findall(r"^([A-Za-z0-9_.\-]+)==(\S+)", req.read_text(encoding="utf-8"), re.M))
     missing, different = [], []
     for pkg, want in pinned.items():
         try:
@@ -86,7 +93,9 @@ def check_environment(notebook, requirements="../requirements.txt", python="3.12
         warnings.warn("Versions differ from requirements.txt - results may not be reproducible: "
                       + "; ".join(different) + ". Fix: use the 'dsc' conda env (README, Environment).")
 
-    if git("config", "--get", "filter.nbstripout.clean") and \
+    if git("rev-parse", "--is-inside-work-tree") != "true":
+        print("  not a git repository (e.g. the unzipped submission): nbstripout check skipped")
+    elif git("config", "--get", "filter.nbstripout.clean") and \
             git("check-attr", "filter", "--", notebook).endswith("nbstripout"):
         print("  nbstripout git filter: active")
     else:

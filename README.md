@@ -10,7 +10,7 @@ The code is generic and driven by a config; column-to-type assignment is filled 
 | Environment | Local Jupyter notebook in VS Code, conda env **`dsc`** (Python 3.12.1) with the exact versions in `requirements.txt` – see [Reproducibility](#reproducibility) |
 | Protected data files | The data files are password-protected Excel files. They are decrypted **in memory only** (msoffcrypto-tool); the password is asked with `getpass` and never stored in the notebook |
 | Loading cache | Protected files: **no disk cache** (would be an unprotected copy on OneDrive); kept in memory for the kernel session. Unprotected files: `<file>.<sheet>.cache.pkl` next to the source, rebuilt when the source changes (`use_cache` in CONFIG) |
-| Project layout | `data/` (Excel files, git-ignored) · `preprocessing/` (`preprocessing.ipynb`, `data_understanding.ipynb` (from 4 Dec), `dsc_utils.py`, `dsc_checks.py`, `dsc_model.py` (from 7 Dec), `col_config.py`, `col_config.example.py`) · `report/` · `requirements.txt` · `README.md` |
+| Project layout | `data/` (Excel files, git-ignored) · `preprocessing/` (`preprocessing.ipynb`, `data_understanding.ipynb` (from 7 Dec), `dsc_utils.py`, `dsc_checks.py`, `dsc_model.py` (from 7 Dec), `col_config.py`, `col_config.example.py`) · `report/` · `requirements.txt` · `README.md` |
 | Column assignment | `preprocessing/col_config.py` (target + column lists), loaded by the CONFIG cell; **git-ignored** because variable names are confidential. Template: `preprocessing/col_config.example.py` |
 | Local-only settings | Rule (2026-12-01): every setting that holds a **column name** (submission template / ID columns) or a **personal name** (`group_tag`) goes in `col_config.py`, which overrides CONFIG. The notebook's CONFIG keeps placeholders / `None`: nbstripout removes outputs, not code |
 | Data files | In `data/` at the project root; the notebook uses `"data_dir": "../data"` (relative to `preprocessing/`). A full path in CONFIG also works. Not tracked by git (see `.gitignore`) |
@@ -189,119 +189,108 @@ Decided 2026-11-12. Skeleton in `report/` (requirements from `tutorials/PROJECT_
 |---|---|
 | Tool | LaTeX (Overleaf); `report/main.tex` + one file per section in `report/sections/` (fewer edit conflicts) |
 | Structure | Cover · 1 Business Understanding · 2 Data Understanding · 3 Data Preparation · 4 Modeling and Evaluation · 5 Conclusion (counted, max 5 pages, numbered 1–5) · Use of AI (mandatory) · References · Appendices A coverage matrix, B extended results, C reproducibility (not counted, roman numbering) |
-| Page budget per section | **Open – decide 3 Dec.** *(Proposed)*: Business Understanding 0.5 · Data Understanding 1 · Data Preparation 1 · Modeling and Evaluation 2 (models, ablation table, XAI) · Conclusion 0.5 = 5 pages |
-| Section owners | **Open – decide 3 Dec.** *(Proposed, from the team roles)*: data & domain owner → Business + Data Understanding; evaluation & story owner → Modeling and Evaluation text + Conclusion; programmer → Data Preparation, Use of AI, Appendices (coverage matrix, reproducibility). Everyone reviews the whole report on 8 Dec |
+| Page budget per section | *(Proposed)*: Business Understanding 0.5 · Data Understanding 1 · Data Preparation 1 · Modeling and Evaluation 2 (models, ablation table, XAI) · Conclusion 0.5 = 5 pages. Checked when compiled on 8 Dec |
+| Section owners | **Decided 2026-12-07:** programmer + Claude draft every section; the colleagues write the paragraphs with data (insights, interpretation, business recommendations, concerns) and review the whole report (see [Roadmap](#roadmap)) |
+| Data in the report | **Decided 2026-12-07:** numbers from tables generated into `report/figures/tables/`; data paragraphs in `report/private/` (both git-ignored), pulled in with `\InputIfFileExists`. Claude never reads them, nor the compiled PDF or the LaTeX log |
 | Placeholders | `\todo{...}` (red; hide with `\showtodosfalse`) and `\figplaceholder{...}` |
 | Confidentiality | Tracked `.tex` files contain no variable names or data values; `report/figures/` and the compiled PDF are git-ignored |
 | Local build | `pdflatex` → `bibtex` → `pdflatex` ×2 (MiKTeX; `latexmk` needs Perl, which is not installed) |
 
 ## Roadmap
-Reviewed 2026-12-03 against the course requirements (`tutorials/PROJECT_INFO.txt`, summarised in
-[Challenge facts](#challenge-facts-that-drive-the-design)). The **requirements checklist** and the **plan for 3–10 Dec**
-take precedence; the phase sections further down are the design record (what was planned and why, original dates),
-each with a status line. Earlier schedules (23 Nov, 1 Dec) are in the git history of this file.
+Reviewed 2026-12-07 after the freeze, against the course requirements (`tutorials/PROJECT_INFO.txt`, summarised in
+[Challenge facts](#challenge-facts-that-drive-the-design)). **The code is done; what remains is the report and the final
+submission.** The **requirements checklist** and the **plan for 7–10 Dec** take precedence; the phase sections further
+down are the design record (what was planned and why, original dates), each with a status line. Earlier schedules
+(23 Nov, 1 Dec, 3 Dec with tasks 1–33) are in the git history of this file.
 Items marked *(proposed)* are recommendations, not decisions.
 
 **Decided 2026-12-03:**
 | Topic | Decision |
 |---|---|
-| Scope of the last week | **Report first, slim code.** Must: Data Understanding code, duplicates check, XAI (grouped permutation importance + SHAP + PDP / ICE), 2–4 domain features, short tuning, ablation table, test set once. Cut: ensemble / stacking (and with it the out-of-fold probability storage), Isolation Forest, cyclical sin/cos, a local tabular foundation model test. DiCE counterfactuals and the surrogate tree only if time is left (8 Dec) |
+| Scope of the last week | **Report first, slim code.** Must: Data Understanding code, duplicates check, XAI (grouped permutation importance + SHAP + PDP / ICE), ablation table, test set once. Cut: ensemble / stacking (and with it the out-of-fold probability storage), Isolation Forest, cyclical sin/cos, a local tabular foundation model test. DiCE counterfactuals and the surrogate tree only if time is left (8 Dec). *(2–4 domain features and short tuning: cut on 7 Dec, see below)* |
 | Final fit for the scoring file | **Dev only (85%)**, `export_fit_on = "dev"` (already the default): the submitted model is exactly the one scored on the test set. The refit on 100% (course slide 11) is not used; the report names it as a possible gain |
 | Data Understanding code | **Separate notebook** `preprocessing/data_understanding.ipynb` with its own loading cell: the colleagues run it in parallel without touching the main notebook. Added to the submission zip |
 
-### Requirements checklist (status 2026-12-03)
+**Decided 2026-12-07:**
+| Topic | Decision |
+|---|---|
+| Freeze | `p1c_meanrank` with default HGB hyperparameters. **No tuning, no domain features** (Phase 1 gains already within noise, no spec sheet, time): named in the report as limitations / next steps. XAI only for the final figures, on the test rows with the submitted model (nothing feeds back) |
+| Duplicates | **Report only.** The count from `data_understanding.ipynb` and its likely effect (optimistic CV if the same property is in several folds) go into Data Preparation as a limitation / next step (`GroupKFold`). Pipeline and test result unchanged: the test set stays evaluated once |
+| Report workflow | **Claude drafts, data comes in through git-ignored files.** Claude writes all method text without data in the tracked `report/sections/*.tex`. Numbers come from LaTeX tables that a new notebook cell writes to `report/figures/tables/` (git-ignored). Every paragraph that needs data (variable names, values, interpretation) is a slot `\InputIfFileExists{private/<file>}{}{\todo{...}}` filled by the team in `report/private/` (git-ignored). **Claude never reads `report/private/`, `report/figures/`, the compiled PDF or the LaTeX log** |
+| Section owners | **Programmer + Claude draft every section.** The colleagues read the Data Understanding and XAI figures, write the paragraphs with data (insights, interpretation, business recommendations, concerns) and review the whole report. Page budget *(proposed)*: Business Understanding 0.5 · Data Understanding 1 · Data Preparation 1 · Modeling and Evaluation 2 · Conclusion 0.5 |
+
+### Requirements checklist (status 2026-12-07)
 | Requirement (`PROJECT_INFO.txt`) | Status | Still to do |
 |---|---|---|
-| One zip `DSC_ML4B_GroupXX_Name1_Name2_Name3.zip`, uploaded by one student | Section 11 builds it from `group_tag` (adds `data_understanding.ipynb` when it exists) | Never built on the real data. **Safety-net upload today** |
-| Code reproduces the predictions (Run All, fixed seeds) | Seeds, version check, slow runs behind CONFIG flags (`run_phase1b` added 3 Dec) | 9 Dec: clean-kernel Run All gives the same xlsx as the one uploaded |
-| Predictions xlsx: all 76,906 rows, labels A+..G, template format | Section 10, with checks | First export on the real data (today) |
-| Report: max 5 pages, CRISP-DM sections | Skeleton only: every section still has `\todo` | **Biggest gap** (4/5 of the grade): owners and page budget today, drafts from today (plan below) |
-| – Business Understanding | Not written | Draft 3–4 Dec (needs no results) |
-| – Data Understanding: size, feature types, missing values, distributions, insights | **No code yet** (only the column-type checks) | `data_understanding.ipynb` (4 Dec) → tables and figures → draft 4–5 Dec |
-| – Data Preparation: missing values, outliers, duplicates, feature engineering, encoding – key choices justified | Missing values, outliers and encoding implemented and measured (Phase 1 ablations) | **Duplicates not checked**; feature engineering is only the date parts → 2–4 domain features from the team's spec sheet |
-| – Modeling and Evaluation: models, method, metrics | Harness, 1-notch accuracy, both decision rules; baselines and Phase 1 runs | Model comparison **not logged** (re-run); short tuning; **no test-set cell yet** (test evaluated once) |
-| – Explainable AI (expected since 26 Nov) | Methods decided, **nothing implemented**; `shap` not in `requirements.txt` | Grouped permutation importance, SHAP, PDP / ICE (5–7 Dec) |
-| – Iterative improvement process | Experiment log; Phase 1 ablations (`explore`) | Final ablation table from the logged runs (7 Dec) |
-| – Conclusion: insights, business recommendations, concerns | Not written | After the XAI results (7–8 Dec) |
-| – Use of AI (mandatory) | Skeleton | Draft 3–4 Dec from the README decisions and the git history (Claude wrote generic code tested on synthetic data and never saw data or variable descriptions) |
-| Peer review adjusts individual grades | Roles only proposed (programmer / data & domain owner / evaluation & story owner) | Confirm roles and section owners today; keep a short who-did-what list |
-| Deadline 10 Dec 23:59, unlimited attempts | Nothing uploaded yet | Safety net today, updated zip 7 Dec, final zip 9 Dec |
+| One zip `DSC_ML4B_GroupXX_Name1_Name2_Name3.zip`, uploaded by one student | Built on the real data and **uploaded to Blackboard** (7 Dec, after the refactor) | Final zip with the final report PDF, 9 Dec |
+| Code reproduces the predictions (Run All, fixed seeds) | Run All after the refactor: `same labels as the previous xlsx: True` (7 Dec). Submission check 7 Dec (Progress log): two blockers for Run All in the unzipped submission fixed; on synthetic data the examiner's rerun gives exactly the submitted predictions | 9 Dec: restart the kernel, Run All once more after the last code change (report-tables cell) |
+| Predictions xlsx: all 76,906 rows, labels A+..G, template format | Done: `p1c_meanrank`, fit on dev, checks pass | – |
+| Report: max 5 pages, CRISP-DM sections | Skeleton only: every section still has `\todo` | **The only real gap** (4/5 of the grade): drafts 7 Dec, data paragraphs 8 Dec, final 9 Dec |
+| – Business Understanding | Not written | Claude drafts 7 Dec (needs no data) |
+| – Data Understanding: size, feature types, missing values, distributions, insights | Code done and run; figures in `report/figures/data_understanding/` | Claude: structure + figure slots (7 Dec); team: insight paragraphs (8 Dec) |
+| – Data Preparation: missing values, outliers, duplicates, feature engineering, encoding – key choices justified | Implemented and measured (Phase 1 ablations); duplicates checked (report only); feature engineering = date parts | Claude drafts 7 Dec; team: duplicates count sentence (8 Dec) |
+| – Modeling and Evaluation: models, method, metrics | Model comparison **logged** (7 Dec), Phase 1b in `report` (6 Dec), test set evaluated once (7 Dec) | Report-tables cell (Claude, 7 Dec) → run (8 Dec); method text (Claude, 7 Dec) |
+| – Explainable AI | **Done 7 Dec**: grouped permutation importance, SHAP beeswarm + 2 waterfalls, PDP / ICE, confusion matrix on the test set, rows off by ≥ 2 notches | Team reads the figures (8 Dec); Claude: methods + caveats text (7 Dec) |
+| – Iterative improvement process | Phase 1 one-factor ablations (`explore`, 2 Dec) and Phase 1b (`report`, 6 Dec), all logged | Ablation table from the logged runs (no new runs: old task 22 not needed) |
+| – Conclusion: insights, business recommendations, concerns | Not written | Claude: structure (7 Dec); team: content (8 Dec) |
+| – Use of AI (mandatory) | Skeleton | Claude drafts 7 Dec from the README decisions and the git history |
+| Peer review adjusts individual grades | Roles decided 7 Dec (see above) | Short who-did-what list, 9 Dec |
+| Deadline 10 Dec 23:59, unlimited attempts | Zip uploaded 7 Dec | Final upload 9 Dec; 10 Dec buffer |
 
-### Plan 3–10 Dec
-*(proposed 2026-12-03, replaces the schedule of 1 Dec)*. Run times (1 Dec): HGB ≈ 4–12 min per `explore` run,
-`report` ≈ 6× that → long runs overnight.
-| Day | Code (programmer + Claude) | Team (colleagues) | Report (section owners) |
+### Plan 7–10 Dec
+*(decided 2026-12-07, replaces the plan of 3 Dec)*. No CV runs left: the report-tables cell only reads the logs (seconds).
+| Day | Code (programmer + Claude) | Team (colleagues) | Report |
 |---|---|---|---|
-| **Thu 3 Dec** | ~~Commit + push, `run_phase1b` flag~~ (done). Export with a Phase 1b combination → **upload the safety-net zip**. Overnight: Phase 1b in `report` (≈ 2–5 h) | Confirm roles, section owners, page budget | Business Understanding, Use of AI |
-| **Fri 4 Dec** | Phase 1b winner → baseline + `export_model`. Model comparison re-run, logged (≈ 30–60 min). Claude: `data_understanding.ipynb`, test-set cell, XAI cells | Run `data_understanding.ipynb`; duplicates verdict; spec sheet for 2–4 domain features | Data Understanding |
-| **Sat 5 Dec** | XAI as an improvement tool on the winner → domain features and drop candidates tested in `explore`. Overnight: short tuning (`RandomizedSearchCV`, `explore` tier) | Read the XAI figures: business story, feature ideas | Data Preparation |
-| **Sun 6 Dec** | Tuned settings chosen → **freeze** (features + pipeline). Overnight: final `report`-tier runs for the ablation table | | Modeling and Evaluation: method part |
-| **Mon 7 Dec** | Test set **once**, export (fit on dev), final XAI figures → **upload the updated zip** | Interpret the results | Modeling results, Conclusion |
-| **Tue 8 Dec** | DiCE / surrogate tree only if time is left. Q&A 14:00–16:00 (p114) | Review the whole report (5-page limit, no `\todo` left) | Full draft, appendices |
-| **Wed 9 Dec** | Clean-kernel Run All → same xlsx as uploaded; zip with the report PDF → **submit** | Proofreading | Final PDF |
+| **Mon 7 Dec** (afternoon) | ~~Roadmap~~ (done). Claude: `report/private/` + slots, report-tables cell (section 13, tested on a synthetic log) | Start reading the Data Understanding figures | Claude drafts: Business Understanding, Data Preparation, Modeling and Evaluation (method), Use of AI, Appendices A and C; Data Understanding and Conclusion as structure |
+| **Tue 8 Dec** | Run section 13 → tables; compile; page count | Data paragraphs in `report/private/`; Q&A 14:00–16:00 (p114) only if a question is left | Cut to 5 pages; surrogate tree / DiCE only if time is left *(proposed: skip)* |
+| **Wed 9 Dec** | Restart the kernel, Run All → same labels; save the notebook; zip with the final PDF → **upload**; commit + push | Whole-report review, who-did-what list | Final PDF (no `\todo`, `\showtodosfalse`) |
 | Thu 10 Dec | Buffer only (deadline 23:59) | | |
 
-**Task list (updated 2026-12-04)** – code, local runs, team and report in one list. ✅ done · ⏸ on hold · ☐ to do.
-Who: **C** = Claude, **P** = programmer (local runs), **T** = team, **R** = section owners.
+**Task list (2026-12-07)** – ✅ done · ☐ to do. Who: **C** = Claude, **P** = programmer (local runs), **T** = colleagues.
+Tasks 1–33 of 3 Dec, in short: done – commit, `run_phase1b`, safety-net and 7 Dec uploads, Phase 1b (winner
+`p1c_meanrank`), model comparison logged, `data_understanding.ipynb` (written and run), test-set cell (10b), XAI cells
+(12), freeze, Run All after the refactor; cut 7 Dec – XAI as an improvement tool, domain features, drop candidates,
+tuning; not needed – the overnight ablation runs (the table comes from logged runs). Everything still open is below.
 
-*3 Dec*
-1. ✅ Commit and push (`d76c627`). **C**
-2. ✅ `run_phase1b` CONFIG flag (default `False`; combinations always registered), `export_model = "p1c_woe"`, zip adds
-   `data_understanding.ipynb` when it exists. **C**
-3. ✅ Safety net: Run All with every `run_*` flag `False` (done 4 Dec) → sections 10–11. Upload to Blackboard: to confirm. **P**
-4. ✅ (6 Dec) Phase 1b in `report` (`run_phase1b = True`, 2–5 h, then back to `False`). Winner = best mean delta with most folds
-   better; within noise → the simpler / more explainable encoding → new baseline and `export_model`. **P**
-5. ⏸ Confirm roles, section owners and page budget (proposal in [Report](#report)). **T**
-6. ⏸ Start Business Understanding and Use of AI. **R**
-
-*4 Dec*
-7. ✅ (6 Dec) Phase 1b winner → baseline + `export_model`: **`p1c_meanrank`**. **P**
-8. ☐ (prepared 6 Dec: `run_baselines` + `run_model_comparison` = `True`, Run All) Model comparison re-run, logged (`run_model_comparison = True`, ≈ 30–60 min). **P**
-9. ✅ (7 Dec, tested on synthetic data; `matplotlib` + `shap` pinned in `requirements.txt`, run `pip install -r requirements.txt` once) `data_understanding.ipynb`: loading cell, size / type table, label distribution, missing values (per variable and
-   per class), distributions, duplicates, near-constant / duplicated / correlated columns, sentinel codes, adversarial
-   validation + PSI (see [Phase 2](#phase-2--data-understanding-checks-1925-nov-run-locally-by-the-team)). **C**
-10. ✅ (7 Dec, section 10b, flag `run_test_eval`) Test-set cell: fit on dev, test scored once with both rules, logged. **C**
-11. ✅ (7 Dec, section 12, flag `run_xai`; explains the submitted model on test rows) XAI cells: `shap` in `requirements.txt` (exact version, compatibility checked), grouped permutation importance,
-    SHAP, PDP / ICE, confusion matrix by notch distance, rows off by ≥ 2 notches. **C**
-12. ☐ Run `data_understanding.ipynb`; duplicates verdict; spec sheet with 2–4 domain features. **T**
-13. ☐ Data Understanding draft. **R**
-
-*5 Dec*
-14. ✂ Cut 7 Dec: XAI as an improvement tool (XAI = final figures only). **P**
-15. ☐ Duplicates handled per the verdict; sentinel codes → NaN only if a one-line change. **C / P**
-16. ✂ Cut 7 Dec: 2–4 domain features + missing count per row, each tested in `explore`. **C / P**
-17. ✂ Cut 7 Dec: drop candidates. **P**
-18. ✂ Cut 7 Dec: short tuning (`RandomizedSearchCV`, `explore`, ≈ 20 candidates). **C / P**
-19. ☐ Read the XAI figures: business story, feature ideas. **T**
-20. ☐ Data Preparation draft. **R**
-
-*6 Dec*
-21. ✅ (7 Dec) **Freeze**: `p1c_meanrank`, default HGB hyperparameters. **P**
-22. ☐ Overnight: final `report` runs for the cumulative ablation table. **P**
-23. ☐ Modeling and Evaluation: method part. **R**
-
-*7 Dec*
-24. ✅ (7 Dec) Run All: export, test set **once**, zip, XAI figures. **P**
-24b. ✅ (7 Dec) Readability: functions and classes moved to `dsc_utils.py` / `dsc_checks.py` / `dsc_model.py`, duplicates between the notebooks removed; results unchanged (checked on synthetic data). **C**
-24c. ☐ Run All after 24b (flags as they are) → the export cell must print `same labels as the previous xlsx: True` → upload the new zip (now with the `.py` modules). **P**
-25. ☐ Interpret the results. **T**
-26. ☐ Modeling results and Conclusion. **R**
+*7 Dec (afternoon / evening)*
+1. ✅ Roadmap updated; decisions of 7 Dec recorded. **C**
+2. ☐ `report/private/` in `.gitignore`; in each section one `\InputIfFileExists{private/<section>_<topic>}{}{\todo{...}}`
+   slot per data paragraph, with a one-line brief of what to write in the `\todo`. **C**
+3. ☐ Notebook section 13 "Report tables" (flag `run_report_tables`; reads `experiments.csv` / `folds.csv` and the logged
+   test result, no CV): LaTeX tables in `report/figures/tables/` – model comparison (mean ± std of 1-notch accuracy,
+   exact accuracy, MAE on rank; tier and the 15,000-row subsample noted), cumulative ablation (`p1_base` →
+   `p1c_meanrank` in `report`, + the held-out test row), Phase 1 one-factor ablations (`explore`, Appendix B), window
+   rule vs argmax. Tested on a synthetic log. **C**
+4. ☐ Drafts without data: Business Understanding; Data Preparation; Modeling and Evaluation (protocol, decision rule,
+   models, iterative process, XAI methods and caveats, limitations: no tuning, no domain features, duplicates); Use of
+   AI; Appendix A (course coverage matrix) and C (reproducibility). Data Understanding and Conclusion as structure with
+   slots. Figures included by file name (`report/figures/...`). **C**
+5. ☐ Read the drafts; correct anything that does not match what was done or decided. **P**
+6. ☐ Start reading the Data Understanding figures. **T**
 
 *8 Dec*
-27. ☐ Only if time is left: DiCE (`dice-ml`) and surrogate tree. **C / P**
-28. ☐ Q&A 14:00–16:00 (p114). **T**
-29. ☐ Review the whole report (5-page limit, no `\todo` left). **T**
-30. ☐ Full draft and appendices (coverage matrix, reproducibility). **R**
+7. ☐ Run section 13 → tables; compile (`pdflatex` → `bibtex` → `pdflatex` ×2). **P**
+8. ☐ Data paragraphs in `report/private/`: data insights (size, types, missing values, distributions, drift), duplicates
+   count, which classes are confused, XAI reading (top drivers, PDP shapes, permutation vs SHAP rankings compared),
+   business recommendations, concerns (proxies for protected attributes; correlation is not cause). **T**
+9. ☐ Q&A 14:00–16:00 (p114), only if a question is left. **T**
+10. ☐ Counted part ≤ 5 pages: cuts in the method text by Claude, in the data paragraphs by the team. **P / C / T**
+11. ☐ Only if time is left *(proposed: skip)*: surrogate tree, DiCE. **C / P**
 
 *9 Dec*
-31. ☐ Restart the kernel, Run All → `same labels as the previous xlsx: True` (the xlsx file itself always differs: Excel stores the time it was written). **P**
-32. ☐ Proofreading, final PDF. **T / R**
-33. ☐ Final zip with the report PDF → **submit**. **P**
+12. ☐ Whole-report review: no `\todo` left, `\showtodosfalse`, figures readable → final PDF. **T / P**
+13. ☐ Final PDF first (`report/main.pdf`). Then restart the kernel (the `dsc_utils.py` fix of 7 Dec needs it), Run
+    All (flags as they are: test re-check + XAI on) → `same labels as the previous xlsx: True` and `same scores as the
+    first test evaluation: True` → **save the notebook** → run the **zip cell (11) again**, so the zip holds the
+    notebook with these outputs → open the zip: `code/`, `requirements.txt`, `README.md`, `predictions/`, `report/`,
+    `logs/` → **upload**. **P**
+14. ☐ Who-did-what list for the peer review. **T**
+15. ☐ Commit + push (tracked files only). **C / P**
 
 *10 Dec* – buffer only (deadline 23:59).
 
-Emails *(proposed: not sent)*: question (1) is settled by our own rule (`col_config.py` git-ignored on GitHub, but in
-the zip); question (2): the CV harness is justified in the report. Ask at the 8 Dec Q&A only if still needed.
+Emails: not sent (question 1 settled by our own rule – `col_config.py` git-ignored on GitHub, but in the zip;
+question 2 – the CV harness is justified in the report). Ask at the 8 Dec Q&A only if still needed.
 
 ### Progress log
 **23 Nov** – Phase 0 implemented (column-type checks, rank target, 85/15 split, hybrid sklearn-compatible Preprocessor,
@@ -347,12 +336,13 @@ tree, KNN, SVM) was **not logged** – to re-run.
 
 **6 Dec** – Phase 1b in `report` (5×3): all three combinations better than `p1_base`, but every difference within noise (qualitative summary, numbers in the local log). **Decided 2026-12-06: winner `p1c_meanrank`** – tie broken by simplicity / explainability (1 column per high-cardinality variable on the ordinal scale, easier SHAP / PDP). New baseline and `export_model`. For the report: the Phase 1 changes are kept for methodological reasons (no in-sample target leakage, native NaN), not for a measurable gain.
 
-**7 Dec** – Test-set cell (10b) and XAI cells (12) added; Run All on the real data: export with `p1c_meanrank` (fit on dev), test set evaluated once, XAI figures. Then the code was made easier to read, **without changing any result**: functions and classes moved from the notebooks to `dsc_utils.py` / `dsc_checks.py` / `dsc_model.py` (copied unchanged), ≈ 150 lines duplicated between the two notebooks removed (environment check, error summaries, data reading, figures), one helper for the experiment-log row, imports in one cell, setup helpers out of the run; `preprocessing.ipynb` from ≈ 1,500 to ≈ 680 lines of code. Checked on synthetic data against the previous version: identical predictions, test scores, permutation importance, SHAP values, Data Understanding tables and figure files, and identical CV results with every experiment flag on. New checks: the export compares the labels with the previous xlsx and prints a fingerprint; a repeated test evaluation checks that the scores are the same.
+**7 Dec** – Test-set cell (10b) and XAI cells (12) added; Run All on the real data: export with `p1c_meanrank` (fit on dev), test set evaluated once, XAI figures. Then the code was made easier to read, **without changing any result**: functions and classes moved from the notebooks to `dsc_utils.py` / `dsc_checks.py` / `dsc_model.py` (copied unchanged), ≈ 150 lines duplicated between the two notebooks removed (environment check, error summaries, data reading, figures), one helper for the experiment-log row, imports in one cell, setup helpers out of the run; `preprocessing.ipynb` from ≈ 1,500 to ≈ 680 lines of code. Checked on synthetic data against the previous version: identical predictions, test scores, permutation importance, SHAP values, Data Understanding tables and figure files, and identical CV results with every experiment flag on. New checks: the export compares the labels with the previous xlsx and prints a fingerprint; a repeated test evaluation checks that the scores are the same. Run All on the real data after the refactor: `same labels as the previous xlsx: True`, zip **uploaded to Blackboard**; model comparison re-run and **logged**. Roadmap reviewed: code done, the report is the only gap. **Decided 2026-12-07:** duplicates in the report only; report workflow (Claude drafts without data, tables generated, data paragraphs in git-ignored `report/private/`); section owners (programmer + Claude draft, colleagues write the data paragraphs and review) – see the [Roadmap](#roadmap). Report work then put **on hold** (user, 7 Dec); `report/REPORT_GUIDE.md` written for the report writers (code, runs, how to read the results).
+
+**7 Dec – submission check of the code** (synthetic project with the repository layout, fresh process per run = clean kernel; then the zip unpacked into an empty folder + `data/`, as an examiner would run it). Found and fixed, **no effect on the predictions**: (1) outside a git repository – the unzipped submission – the first cell stopped with "nbstripout git filter NOT active", and `requirements.txt` was looked up only at `../` → `check_environment` (`dsc_utils.py`) now skips the git-filter check outside a repository (still enforced inside it) and also looks next to the notebook; (2) in the unzipped folder Run All stopped at the zip cell (it looked for `requirements.txt` / `README.md` at the top while the zip had them in `code/`), so section 12 (XAI) never ran → the zip now has the repository layout (`requirements.txt`, `README.md` at the top). **Decided 2026-12-07:** the experiment log goes in the zip (`logs/experiments.csv`, `logs/folds.csv`: evidence for the report's CV tables, no column names). Result after the fixes: both notebooks run end to end in both layouts; two clean runs give the same labels (same fingerprint) and the same test scores; the examiner's rerun from the unzipped folder gives **exactly the submitted predictions**; xlsx: 76,906 rows, template columns and ID order kept, labels A+..G only. Not checkable without the real files (to do by hand): the sheet name and header of the output xlsx vs the real template; `group_tag` in `col_config.py`.
 
 ### Phase 0 – Foundation (week of 12–18 Nov)
-**Status 2026-12-03: done**, except the first export on the real data and the safety-net upload (today). Out-of-fold
-probability storage: **cut** (only needed for an ensemble / stacking, cut on 3 Dec). Still to add: a **test-set cell**
-(fit on dev, test scored once with both rules, logged; the same fitted pipeline predicts the scoring file).
+**Status 2026-12-07: done** (export on the real data and uploads 4 and 7 Dec; test-set cell 10b added 7 Dec). Out-of-fold
+probability storage: **cut** (only needed for an ensemble / stacking, cut on 3 Dec).
 - Preprocessor made sklearn-compatible (`BaseEstimator`, `TransformerMixin`) so it runs inside
   `Pipeline([("pre", ...), ("model", ...)])` and is refitted in every CV fold (no leakage of target encodings).
 - Target mapped to rank 0..7 (A+ = 0 … G = 7) with the inverse mapping for the export.
@@ -375,10 +365,10 @@ probability storage: **cut** (only needed for an ensemble / stacking, cut on 3 D
 - Export cell for the submission template.
 
 ### Phase 1 – Biggest expected gains (19–25 Nov)
-**Status 2026-12-03: short version done** (see the [Progress log](#progress-log), 1–2 Dec). Open: Phase 1b in `report`
-(winner on 4 Dec) and the logged model comparison re-run. Cut: cumulative P(rank ≤ k) encoding, separate
-`te_min_count`, tuning of the smoothing `m`, class-weight ablation, Frank & Hall, `IterativeImputer` / `KNNImputer`.
-Tuning moved to 5–6 Dec (Phase 3). Regression on the rank tested and dropped.
+**Status 2026-12-07: done** (see the [Progress log](#progress-log), 1–7 Dec): Phase 1b in `report` (winner
+`p1c_meanrank`, 6 Dec), model comparison logged (7 Dec). Cut: cumulative P(rank ≤ k) encoding, separate
+`te_min_count`, tuning of the smoothing `m`, class-weight ablation, Frank & Hall, `IterativeImputer` / `KNNImputer`,
+hyperparameter tuning (7 Dec). Regression on the rank tested and dropped.
 - Out-of-fold target encoding for high-cardinality columns (backlog 3): `fit_transform` encodes train
   out-of-fold, `transform` uses the full-train mapping; checked against `sklearn.preprocessing.TargetEncoder`.
 - Ordinal target encoding (backlog 2) *(proposed default)*: mean rank per category (1 column) or
@@ -406,8 +396,8 @@ Tuning moved to 5–6 Dec (Phase 3). Regression on the rank tested and dropped.
   invalid synthetic values in encoded columns); if tested, only inside training folds.
 
 ### Phase 2 – Data understanding checks (19–25 Nov, run locally by the team)
-**Status 2026-12-03: not started → `preprocessing/data_understanding.ipynb`** (decided 3 Dec; Claude writes it on 4 Dec,
-the colleagues run it). Content, driven by the Data Understanding section of the report: size and variable-type table
+**Status 2026-12-07: done → `preprocessing/data_understanding.ipynb`** (written and run 7 Dec; figures in
+`report/figures/data_understanding/`). Duplicates: **report only** (decided 7 Dec, after the freeze). Original plan: Content, driven by the Data Understanding section of the report: size and variable-type table
 (training and scoring), EPC label distribution (ordered A+..G), missing share per variable and missing rate per label
 class (mechanism), distributions of the main variables, duplicates (exact rows, same features with a different label),
 near-constant / duplicated / highly correlated columns, probable sentinel codes, train vs scoring drift (adversarial
@@ -426,7 +416,8 @@ verdict feeds Data Preparation (drop / keep / `GroupKFold`); sentinel codes → 
 - Time features: test cyclical sin/cos for month and whether weekday / weekend add anything.
 
 ### Phase 3 – New information and selection (26 Nov – 2 Dec)
-**Status 2026-12-03: not started → slim version 5–6 Dec** on the Phase 1b winner: grouped permutation importance, SHAP
+**Status 2026-12-07: cut** (no domain features, no tuning, no drop candidates; XAI only for the final figures, Phase 4) –
+named in the report as limitations / next steps. Plan of 3 Dec, for the record: slim version 5–6 Dec on the Phase 1b winner: grouped permutation importance, SHAP
 and PDP / ICE as improvement tools; **2–4 domain features** from the team's spec sheet (+ missing count per row), each
 tested in `explore`; drop candidates tested as one run. Short tuning *(proposed)*: `RandomizedSearchCV` on HGB,
 `explore` tier, ≈ 20 candidates, overnight 5→6 Dec. The XAI cells are reused for the final figures (Phase 4).
@@ -444,7 +435,10 @@ tested in `explore`; drop candidates tested as one run. Short tuning *(proposed)
   tuned in CV on folds of the dev set, the final model is fitted on the whole dev set (not on 100%, decided 3 Dec).
 
 ### Phase 4 – Freeze and submit (3–10 Dec)
-**Status 2026-12-03: slim version 6–9 Dec** (see the [plan](#plan-310-dec)): freeze 6 Dec, final `report` runs
+**Status 2026-12-07: code done** – freeze `p1c_meanrank` (default HGB hyperparameters), test set evaluated once, export
+fit on dev, final XAI figures, zip uploaded. The ablation table comes from logged runs (`p1_base` → `p1c_meanrank`,
+`report` tier; no tuning / domain-feature rows). Left: report tables cell, report, final submission 9 Dec (see the
+[plan](#plan-710-dec)). Plan of 3 Dec, for the record: freeze 6 Dec, final `report` runs
 overnight 6→7 Dec, test once + export + final XAI figures 7 Dec, submission 9 Dec. Changes decided 3 Dec: no ensemble /
 stacking, final fit on the dev set only, DiCE and surrogate tree only if time is left, tabular foundation models only
 discussed in the report.
@@ -486,8 +480,9 @@ discussed in the report.
 - Pipeline freeze 6 Dec; predictions xlsx from Run All; zip submitted by 9 Dec (one day buffer).
 - Reproducibility check (9 Dec): restart the kernel, Run All with every slow flag off, the export cell compares the
   labels with the previous xlsx (`same labels as the previous xlsx: True`) and prints a fingerprint of them (the file
-  itself differs per run: Excel stores the write time); the zip holds both notebooks, the `dsc_*.py` modules, `col_config.py`,
-  `requirements.txt`, README, predictions and report.
+  itself differs per run: Excel stores the write time); the zip (repository layout since 7 Dec) holds `code/` (both notebooks, the `dsc_*.py` modules,
+  `col_config.py`), `requirements.txt`, README, `predictions/`, `report/` and `logs/` (experiment log). Save the
+  notebook after Run All, then run the zip cell again.
 
 ### Open decisions (to ask before implementing)
 Decided 2026-11-23 (see [Cross-validation and decision rule](#cross-validation-and-decision-rule)): CV scheme,
@@ -501,9 +496,13 @@ Decided 2026-12-03 (see [Roadmap](#roadmap)): scope "report first, slim code" �
 probabilities **not stored**, tabular foundation models **report only**, surrogate tree and DiCE **only if time is
 left**; final fit **dev only**; Data Understanding code in a **separate notebook**.
 
+Decided 2026-12-07 (see [Roadmap](#roadmap)): duplicates **report only**; report workflow (Claude drafts without data,
+tables generated, data paragraphs in git-ignored `report/private/`); section owners (programmer + Claude draft,
+colleagues write the data paragraphs and review).
+
 Still open:
-- Report section owners and page budget – team, 3 Dec (proposal in [Report](#report)).
-- Duplicates handling (drop / keep / `GroupKFold`) – after `data_understanding.ipynb`, 4–5 Dec.
+- Page budget per section – *(proposed)* in [Report](#report), checked when compiled on 8 Dec.
+- Surrogate tree / DiCE – only if time is left on 8 Dec *(proposed: skip)*.
 
 ### Course calendar to use
 Corrected 2026-11-19 from the timeline in the "Modelling and Evaluation (2)" slides.
@@ -521,5 +520,6 @@ Corrected 2026-11-19 from the timeline in the "Modelling and Evaluation (2)" sli
 ## Backlog mapping
 The 8 original backlog ideas are all scheduled above: 1 → Phase 4 (and the harness in Phase 0),
 2 → Phases 0–1, 3 → Phase 1, 4–5 → Phase 2, 6–7 → Phase 3, 8 → Phase 1.
-Status 2026-12-03: 2 (target as rank, window rule) and 3 (out-of-fold encoding) done; 1 → cumulative ablation table
-(7 Dec); 4–5 → `data_understanding.ipynb` (4 Dec); 6–7 → slim Phase 3 (5–6 Dec); 8 (class weights) cut.
+Status 2026-12-07: 2 (target as rank, window rule), 3 (out-of-fold encoding), 4–5 (`data_understanding.ipynb`;
+duplicates report only) and 7 (grouped permutation importance, final figures) done; 1 → ablation table from logged runs
+(report-tables cell, 7–8 Dec); 6 (domain features) and 8 (class weights) cut.
