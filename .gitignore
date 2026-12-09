@@ -32,6 +32,7 @@ outputs/
 
 # --- Report: figures and the compiled PDF show data/results -> kept local ---
 report/figures/
+report/private/
 report/*.pdf
 report/*.aux
 report/*.bbl
