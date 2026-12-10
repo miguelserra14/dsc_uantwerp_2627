@@ -90,6 +90,6 @@ the code); for the test set, the first row.
 The data are confidential. The code contains no column names: they are only in `col_config.py`, which is kept out
 of git together with the data, the outputs and the figures. Notebook outputs are stripped before every commit
 (nbstripout). Every error also prints a summary with names and values removed, so it can be discussed without the data
-(read it before sharing it). The use of AI tools is described in the report, section "The Use of AI".
+(read it before sharing it). The use of AI tools is described in the report, section "Use of AI".
 
 Design decisions and their history are in `DESIGN_LOG.md` (repository only).
