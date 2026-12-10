@@ -5,13 +5,13 @@ Deadline: **10 December 2026, 23:59** (aim to submit on 9 December).
 
 This guide is for whoever writes the report. It explains what the code does, which runs and checks were
 made, where every number and figure is, and how to read and interpret them. Design decisions and their dates are
-in `README.md` (sections "Roadmap", "Explainable AI", "Report"). The report skeleton is in `report/main.tex` and
+in `DESIGN_LOG.md` (sections "Roadmap", "Explainable AI", "Report"; until 10 Dec it was the README). The report skeleton is in `report/main.tex` and
 `report/sections/*.tex`.
 
 **Two rules before you start**
 1. **Confidentiality.** Variable names, data values and results are confidential (Crelan statement on honour). They
    may appear in the final report PDF (it goes only to Blackboard), but **not** in files tracked by git
-   (`report/sections/*.tex` on GitHub) and **never** in an AI tool (ChatGPT, Claude, Copilot, …). The README
+   (`report/sections/*.tex` on GitHub) and **never** in an AI tool (ChatGPT, Claude, Copilot, …). `DESIGN_LOG.md`
    (Roadmap, "Report workflow", 7 Dec) describes where text with data goes: `report/private/` and
    `report/figures/`, both git-ignored.
 2. **Honesty about evidence.** Several improvements were "better in most folds but within noise". Write exactly
@@ -64,7 +64,7 @@ have one, a measurement. The ablation table, the CV protocol and the XAI figures
 | Data Understanding figures | `report/figures/data_understanding/*.png` | **no** |
 | Model / XAI figures | `report/figures/modelling/*.png` | **no** |
 | Submission xlsx and zip | `outputs/submission/` | **no** |
-| Decisions, dates, run history | `README.md` | yes |
+| Decisions, dates, run history | `DESIGN_LOG.md` | yes |
 | Report skeleton | `report/main.tex`, `report/sections/01…07_*.tex` | yes (data-free) |
 
 The notebooks on disk keep their outputs (printed tables) after a run. You can read them in VS Code. Git removes the
@@ -456,7 +456,7 @@ Facts to use (adapt the wording; the team decides the final text):
 - Tool: Claude (Anthropic), used through Claude Code in VS Code as a coding and planning assistant.
 - What it did: wrote **generic** code (preprocessing pipeline, CV harness, metrics, export, Data Understanding and XAI
   cells) from the team's design decisions; proposed options that the team chose from (multiple-choice decisions,
-  each recorded with its date in `README.md`); tested its code on synthetic data only; helped plan the schedule.
+  each recorded with its date in `DESIGN_LOG.md`); tested its code on synthetic data only; helped plan the schedule.
 - What it did **not** do: it was not given the data, the variable names or descriptions, or the results. The
   team ran everything locally and interpreted the results. Column names live only in a git-ignored config file.
 - **Check before writing an absolute "never saw any data":** ask the programmer. On 12 Nov, before the
@@ -468,7 +468,7 @@ Facts to use (adapt the wording; the team decides the final text):
 
 ### Appendices (not counted)
 - A: course coverage matrix: each course technique → used / tested (with Δ) / considered and rejected, with the reason
-  (README Phase 4 lists the rows).
+  (`DESIGN_LOG.md` Phase 4 lists the rows).
 - B: extended results: one-factor ablations (`explore`), all three Phase 1b encodings, extra figures.
 - C: reproducibility: Python 3.12.1, `requirements.txt` (exact versions), seed 42 everywhere, Run All, the export
   check (`same labels as the previous xlsx: True`) and the predictions fingerprint, run times. How to rerun from
@@ -490,7 +490,7 @@ Facts to use (adapt the wording; the team decides the final text):
 - [ ] Counted part ≤ 5 pages; no `\todo` left (`\showtodosfalse` in `main.tex`); figures readable in print.
 - [ ] Use of AI section present and accurate.
 - [ ] Final PDF compiled **before** the final zip, so the zip picks up the final PDF (`report/main.pdf`). Procedure
-      (README task list, 9 Dec): Run All → save the notebook → run the zip cell again → upload.
+      (`DESIGN_LOG.md` task list, 9 Dec): Run All → save the notebook → run the zip cell again → upload.
 
 ---
 

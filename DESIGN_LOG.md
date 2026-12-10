@@ -1,8 +1,8 @@
-# DSC 2026–2027 – Preprocessing decisions
+# DSC 2026–2027 – Design log
 
-Decisions for the main preprocessing loop, based on the course slides
-"Data Preprocessing: Basic" and "Data Preprocessing: Advanced" (Chapter 3.4).
-The code is generic and driven by a config; column-to-type assignment is filled in locally.
+Every design decision with its date, the plans and the progress log (until 10 Dec: this file was the README).
+Kept in the repository only, not in the submission zip; `README.md` has the short version (how to run, final model).
+Later changes to the code (flag names, removed options) are in the git history, not in the sections below.
 
 ## General setup
 | Topic | Decision |
@@ -130,7 +130,7 @@ Source: course submission instructions (details in `tutorials/PROJECT_INFO.txt`,
 | Updated 2026-11-26: "Please remember to add content about **Explainable AI**" (lab session, Blackboard Tutorial → Week 7) | XAI in Modeling and Evaluation is **required**, not optional: at least one method is implemented and discussed (Phase 4) |
 | Code is inspected to verify it **matches the predictions** | Fixed seeds, Run All reproduces the submitted xlsx; final notebook writes the template |
 | Predictions for all 76,906 scoring rows, labels "A+".."G", template format | Export cell with checks (row count, valid labels, template columns) |
-| "Use of AI" section is mandatory | Keep a log of how AI was used (Claude never saw data or variable descriptions) |
+| "Use of AI" section is mandatory | Keep a log of how AI was used (workflow: the AI writes generic code without the data; the team runs it locally) |
 | Peer review adjusts individual grades | Visible, agreed work split within the group |
 | Deadline 2026-12-10 23:59 CET, unlimited attempts before | Submit a valid early zip as a safety net; final freeze a few days before |
 

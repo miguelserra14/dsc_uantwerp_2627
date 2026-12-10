@@ -7,6 +7,7 @@
 # --- core ---
 numpy==2.4.6
 pandas==3.0.0
+pyarrow==23.0.1      # pandas stores text columns with it when it is installed
 scikit-learn==1.7.1
 
 # --- scikit-learn dependencies (they affect results too) ---
@@ -23,7 +24,7 @@ msoffcrypto-tool==6.1.0
 ipykernel==7.2.0
 nbstripout==0.9.1
 
-# --- figures and explainable AI (added 2026-12-07, data_understanding.ipynb + XAI cells) ---
+# --- figures and explainable AI (data_understanding.ipynb and the XAI cells) ---
 matplotlib==3.11.2
 shap==0.54.1
 # their dependencies (versions installed with them)

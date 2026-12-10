@@ -1,12 +1,12 @@
-"""Column-type checks (run once after loading) and the setup helpers used to fill in col_config.py.
+"""Column-type checks (run once after loading) and helpers to fill in col_config.py.
 
-Decided 2026-11-19 (README "Column-type checks"):
-  - every column of the training file must be in a col_config.py list         -> error
-  - a 'numeric' column that looks like a code                                  -> error, unless in numeric_confirmed
-  - probable missing codes (99, -1, ...)                                       -> reported
-  - ordinal values that are not in the configured order                        -> warning (they become -1)
-Output in two parts: DETAILS with column names (confidential, printed) and a SHAREABLE summary
-(anonymous labels C1, C2, ... and reasons only) used as the warning / error message.
+Rules:
+  - every column of the training file must be in a col_config.py list     -> error
+  - a 'numeric' column that looks like a code                              -> error, unless in numeric_confirmed
+  - probable missing codes (99, -1, ...)                                   -> reported
+  - ordinal values that are not in the configured order                    -> warning (they become -1)
+The output has two parts: DETAILS with the column names (confidential, printed locally) and a summary with
+anonymous labels C1, C2, ... and reasons only, used as the warning / error message, so it can be shared.
 """
 import json
 import re
@@ -85,8 +85,8 @@ def check_column_types(train, score, cfg):
                               "missing (text? decimal comma?)")
         if c in confirmed:
             if codes:
-                add("warning", c, f"numeric, confirmed: {len(codes)} probable missing code(s) used as real numbers "
-                                  "(conversion planned in Phase 2)", f"codes: {fmt(codes)}")
+                add("warning", c, f"numeric, confirmed: {len(codes)} probable missing code(s) used as real numbers",
+                    f"codes: {fmt(codes)}")
             continue
         if codes:
             reasons.append(f"{len(codes)} probable missing code(s) (" +
@@ -107,7 +107,7 @@ def check_column_types(train, score, cfg):
             codes = probable_missing_codes(np.sort(as_num.astype(float).unique()))
             if codes:
                 add("warning", c, f"ordinal: the order contains {len(codes)} probable missing code(s), ranked as a "
-                                  "real level (conversion planned in Phase 2)", f"codes: {fmt(codes)}")
+                                  "real level", f"codes: {fmt(codes)}")
         for name, df in [("train", train), ("scoring", score)]:
             if c not in df.columns:
                 continue

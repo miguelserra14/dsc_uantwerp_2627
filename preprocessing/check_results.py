@@ -26,11 +26,11 @@ TEST_NAME = f"{FINAL}_test"
 FULL_BLOCK = ["dummy_prior", "logreg", "tree", "rf_default", "hgb_default"]   # explore tier, full dev
 SUB_BLOCK = ["hgb_sub", "knn_sub", "svm_rbf_sub"]                             # explore tier, 15,000 rows
 ENCODINGS = ["p1c_ratio", "p1c_woe", "p1c_meanrank"]                          # report tier, vs p1_base
-# README / REPORT_GUIDE 4.2: outcome of the one-factor ablations vs p1_base (explore tier, 3 folds)
-README_ABLATIONS = {"p1_native_nan": "better", "p1_oof_te": "better", "p1_woe": "better",
-                    "p1_meanrank": "better", "p1_tree_profile": "neutral", "p1_regression": "worse"}
+# Recorded outcome of the one-factor ablations vs p1_base (explore tier, 3 folds; DESIGN_LOG.md, REPORT_GUIDE 4.2)
+EXPECTED_ABLATIONS = {"p1_native_nan": "better", "p1_oof_te": "better", "p1_woe": "better",
+                      "p1_meanrank": "better", "p1_tree_profile": "neutral", "p1_regression": "worse"}
 TOL = 0.002          # 0.2 percentage points: tolerance for "should be at least as good" checks
-# Rough ranges from published EPC-prediction work and the structure of the metric (INFO only, never an error)
+# Rough plausibility ranges: our own assumptions, not taken from a source (INFO only, never an error)
 TYPICAL = {"dummy 1-notch": (0.40, 0.55), "model 1-notch": (0.75, 0.90),
            "model exact": (0.40, 0.60), "model MAE": (0.6, 1.0)}
 
@@ -113,7 +113,7 @@ def check_integrity(e, f, rep):
     rep.flag(bad == 0, "all scores inside their valid range", f"{bad} out of range")
 
     # Rows the report uses: the last run of each (name, tier). Older runs (earlier code) are not checked.
-    key = FULL_BLOCK + SUB_BLOCK + ["p1_base"] + ENCODINGS + list(README_ABLATIONS)
+    key = FULL_BLOCK + SUB_BLOCK + ["p1_base"] + ENCODINGS + list(EXPECTED_ABLATIONS)
     cv_runs = (e[e["name"].isin(key) & e["cv_tier"].isin(["explore", "report"])]
                .groupby(["name", "cv_tier"], sort=False).tail(1))
     counts = f.groupby("run_id").size()
@@ -306,17 +306,17 @@ def check_encodings(e, f, rep):
             t, text = describe_delta(d)
             rep.add("PASS" if abs(t) < 2 else "WARN",
                     f"{names[j]} vs {names[i]} within noise (|mean| < 2 standard errors)"
-                    if abs(t) < 2 else f"{names[j]} vs {names[i]}: clear difference, README says within noise",
+                    if abs(t) < 2 else f"{names[j]} vs {names[i]}: clear difference, recorded as within noise",
                     text + f", t = {t:+.1f} (folds overlap: indicative only)")
 
 
 def check_readme_ablations(e, f, rep):
-    rep.section("8. One-factor ablations (explore) agree with the README")
+    rep.section("8. One-factor ablations (explore) agree with the recorded outcome")
     base = last_run(e, "p1_base", "explore")
     if base is None:
         rep.add("SKIP", "p1_base (explore) missing")
         return
-    for n, expect in README_ABLATIONS.items():
+    for n, expect in EXPECTED_ABLATIONS.items():
         r = last_run(e, n, "explore")
         if r is None:
             rep.add("SKIP", f"{n} missing")
@@ -324,10 +324,10 @@ def check_readme_ablations(e, f, rep):
         d = paired(f, base, r)
         _, text = describe_delta(d)
         if expect == "neutral":
-            rep.add("INFO", f"{n}: README says neutral", text)
+            rep.add("INFO", f"{n}: recorded as neutral", text)
             continue
         ok = (d > 0).all() if expect == "better" else (d < 0).all()
-        rep.add("PASS" if ok else "WARN", f"{n}: README says {expect} in every fold", text)
+        rep.add("PASS" if ok else "WARN", f"{n}: recorded as {expect} in every fold", text)
 
 
 def check_spread(e, rep):

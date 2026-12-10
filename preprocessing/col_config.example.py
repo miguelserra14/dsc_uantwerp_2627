@@ -13,9 +13,6 @@ COLUMNS = {
     # name, 99 / -1) but really are numbers, or ordinal codes already in the right order.
     # Without this the column-type checks stop the run.
     "numeric_confirmed": [],
-    # XAI (Phase 3-4): variables a home owner can actually change (e.g. by a renovation).
-    # Counterfactuals (DiCE) may only vary these. Also listed in one of the lists above.
-    "actionable": [],
     # Submission (sections 10-11). Column names and group member names are kept out of git: set them
     # HERE, not in the notebook (its CONFIG keeps the placeholders). They override CONFIG when loaded.
     "group_tag": "GroupXX_name1_name2_name3",   # zip / xlsx name, e.g. "Group07_Name1_Name2_Name3"

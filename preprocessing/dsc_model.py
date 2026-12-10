@@ -1,13 +1,11 @@
 """Preprocessor, metrics, decision rules and model wrappers used by preprocessing.ipynb.
-
-Generic code only: the column lists come from col_config.py through the notebook.
-  1. Preprocessor (README "Preprocessor"): small custom pieces + sklearn components inside a ColumnTransformer,
-     assembled by one class whose settings are plain constructor arguments. It runs inside Pipeline /
-     cross_validate (refitted in every fold), and every ablation is one set_params call,
-     e.g. pipe.set_params(pre__scaling=None).
-  2. Metrics on ranks 0..7 (official: 1-notch accuracy) and decision rules (window / argmax).
+No column names here: the column lists come from col_config.py through the notebook.
+  1. Preprocessor: custom transformers and sklearn components in a ColumnTransformer. Its settings are
+     constructor arguments, so it is refitted in every CV fold and each ablation is one set_params call
+     (e.g. pipe.set_params(pre__scaling=None)).
+  2. Metrics on ranks 0..7 (official metric: 1-notch accuracy) and decision rules (window / argmax).
   3. Model wrappers: regression on the rank used as a classifier; the expected rank as a regressor (XAI).
-After changing this file, restart the notebook kernel so the new version is imported.
+Restart the kernel after editing this file.
 """
 import numpy as np
 import pandas as pd
@@ -16,7 +14,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.utils.validation import check_is_fitted
 
 from dsc_utils import N_CLASSES, level_text
@@ -204,14 +202,13 @@ class OrdinalRank(BaseEstimator, TransformerMixin):
 class Preprocessor(BaseEstimator, TransformerMixin):
     """Steps (statistics learned in fit, i.e. on the training rows of each fold):
     1. dates -> parts (numeric afterwards)   2. drop columns with > max_missing_frac missing
-    3. numeric: to number -> clip -> median impute (+ indicator) -> scale   (impute=None: NaN kept)
+    3. numeric: to number -> clip -> median impute (+ indicator) -> z-score   (impute=None: NaN kept)
     4. nominal: Missing / rare -> Other, then one-hot (<= high_card_threshold levels) or
        supervised encoding ratio / WoE / meanrank (more levels, or listed in high_card),
        out-of-fold on the training rows if oof_folds >= 2
     5. ordinal: rank in the configured order, missing / unknown -> -1
-    `columns`: dict with numeric / nominal / high_card / ordinal / datetime (from col_config.py).
-    It is never written to the experiment log (confidential).
-    `feature_origin_` maps every output feature to its original variable."""
+    `columns`: dict with numeric / nominal / high_card / ordinal / datetime (from col_config.py); never written
+    to the experiment log (confidential). `feature_origin_` maps every output feature to its original variable."""
     def __init__(self, columns=None, max_missing_frac=0.60, add_missing_indicator=True, impute="median",
                  clip_quantiles=(0.01, 0.99), scaling="zscore", rare_min_frac=0.01,
                  high_card_threshold=40, high_card_method="ratio", oof_folds=0, ratio_smoothing=1.0,
@@ -266,9 +263,9 @@ class Preprocessor(BaseEstimator, TransformerMixin):
         return Xt
 
     def _build(self):
-        scalers = {"zscore": StandardScaler(), "minmax": MinMaxScaler(), None: "passthrough"}
+        scalers = {"zscore": StandardScaler(), None: "passthrough"}
         if self.scaling not in scalers:
-            raise ValueError("scaling must be 'zscore', 'minmax' or None")
+            raise ValueError("scaling must be 'zscore' or None")
         if self.impute not in ("median", None):
             raise ValueError("impute must be 'median' or None")
         imputer = (SimpleImputer(strategy="median", add_indicator=self.add_missing_indicator)
